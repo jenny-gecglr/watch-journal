@@ -20,6 +20,8 @@ One rule above all: nothing is invented. A title from the viewing history goes i
 
 1. **Say what is sent out.** With TMDB, title names, years and IMDb ids go to themoviedb.org. Get a yes before the first lookup.
 2. **Get the exports from the user.** For the first run the user downloads the Netflix viewing history CSV and, if wanted, the IMDb watchlist and ratings CSVs. Never sign in for them.
+**Name the journal (first run only).** Ask: "Whose journal is this, and what should it be called?" Offer an example such as "Ann & Ben's Watch Journal". Pass the answer once as `html --title "NAME"`; it is remembered for later builds. If they skip, leave it out.
+
 3. **First run for new titles:**
 
    ```

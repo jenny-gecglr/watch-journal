@@ -113,7 +113,7 @@ The first run without hints puts every title in the review list and writes `hint
 | `enrich` | Add posters, local titles, genres and collections; fills only empty cells |
 | `--collections FILE` | With `enrich`: lines of `title or catalog collection\|collection to write` |
 | `--ratings FILE` | With `enrich`: IMDb's `title.ratings.tsv.gz` fills empty IMDb cells by IMDb id |
-| `html --title TEXT` | Build the page |
+| `html --title TEXT` | One page with search, genre filters, sorting and a view by collection. `--title` names the journal and is remembered; the skill asks for it on the first run |
 | `--journal DIR` | Where your files live (all commands) |
 | `--catalog FILE`, `--provider FILE.py`, `--language xx-XX` | Where titles are looked up (`netflix`, `enrich`) |
 
@@ -214,7 +214,7 @@ The page shows this sentence when the journal was built with TMDB lookups. TMDB 
 python -B -I -X utf8 scripts/selftest.py
 ```
 
-Expected last line: `SELFTEST OK 86/86`. It uses invented titles and makes no network calls.
+Expected last line: `SELFTEST OK 87/87`. It uses invented titles and makes no network calls.
 
 ## FAQ
 

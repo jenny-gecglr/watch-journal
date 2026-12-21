@@ -370,7 +370,10 @@ def cmd_enrich(args, provider):
 def cmd_html(args, provider):
     state, tables = load_state(args.journal), load_tables(args.journal)
     path = os.path.join(args.journal, "journal.html")
-    write_file(path, page.render(tables, state, args.title))
+    if args.title:   # remembered, so a weekly rebuild keeps the name
+        state["title"] = args.title
+        save_state(args.journal, state)
+    write_file(path, page.render(tables, state, state.get("title") or "Watch Journal"))
     print("written: %s | %d film(s), %d series" % (path.replace(os.sep, "/"), len(tables["film"].rows),
                                                   len(tables["series"].rows)))
     return 0
@@ -417,7 +420,7 @@ def build_parser():
             p.add_argument("--journal-start", help="ratings older than this mark a title as seen before")
             p.add_argument("--as-of", default=datetime.date.today().isoformat(), help="date of the export")
         if name == "html":
-            p.add_argument("--title", default="Watch Journal")
+            p.add_argument("--title", help="whose journal it is; asked once and remembered")
     return parser
 
 

@@ -366,6 +366,11 @@ with tmp_ctx() as tmp:
     case("add: a new date is kept beside an older rewatch note",
          "again on 2030-05-01" in rows(loose, "film")["The Copper Lighthouse 2019"]["Rewatched"])
 
+    run(["html", "--journal", journal, "--title", "Ann and Ben"])
+    run(["html", "--journal", journal])
+    with open(os.path.join(journal, "journal.html"), encoding="utf-8") as handle:
+        case("html: the journal name is remembered", "Ann and Ben" in handle.read())
+
     code, out = run(["add", "Seen Before", "--journal", journal, "--no-date", "--platform", "Disney+"])
     case("add --no-date leaves the watch date empty", code == 0 and rows(journal, "film")["Seen Before "]["Date"] == "")
 
