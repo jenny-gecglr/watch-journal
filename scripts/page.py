@@ -184,7 +184,7 @@ $("#share").addEventListener("click",async()=>{
   return}
  const a=document.createElement("a");
  a.href=URL.createObjectURL(new Blob(["<!doctype html>\n"+document.documentElement.outerHTML],{type:"text/html"}));
- a.download="watch-journal.html";a.click();URL.revokeObjectURL(a.href);
+ a.download="watch-journal.html";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000);
  say("A copy was saved to your downloads. Send that file. Your notes and ratings are in it.");
 });
 document.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.classList.contains("card")){e.preventDefault();e.target.click()}});

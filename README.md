@@ -2,49 +2,34 @@
 
 <img src="assets/banner.jpg" alt="imdb-netflix-watch-journal-to-second-brain" width="770">
 
-**Turn your viewing history into a private journal where nothing is guessed.**
+**Everything you watch, in one private journal, with nothing guessed.**
 
 *Python CLI and Claude Code skill*
 
-It groups a Netflix viewing history into titles, confirms each title against a catalog from two sides, and writes Markdown tables and one HTML page. A title it cannot confirm goes to a review list for you instead of into the journal. The page filters by genre and by collection (a film series such as a cinematic universe) and can show each collection on its own, in release order.
+![License: MIT](https://img.shields.io/badge/License-MIT-green.svg) ![Claude Code skill](https://img.shields.io/badge/Claude%20Code-skill-582377.svg) ![Language: Python](https://img.shields.io/badge/language-Python-1F3026.svg)
 
-**Two ways in, when used as a Claude Code skill:**
+## What it does for you
 
-- **Just tell your AI.** Watched something at the cinema or on a platform with no export? Say so. It asks for your rating and writes it in your journal; if you use IMDb, it also adds the title to your IMDb watchlist and rates it there, in your own signed-in browser.
-- **Once a week it syncs.** If you set up the weekly run, it reads your Netflix history, your unfinished titles, the Disney+ "Watch Again" row and your IMDb lists, and updates the journal.
+- **It keeps itself up to date.** Once a week a scheduled task opens your own signed-in browser and collects:
+
+  | Source | What it reads | What happens |
+  |---|---|---|
+  | Netflix | Viewing history ("Download all") and Continue Watching | History is verified into the journal; unfinished titles get a note |
+  | Disney+ | Watch Again and Continue Watching | Watch Again titles are added after a name and year check; unfinished titles get a note |
+  | HBO Max | My Stuff, both tabs: Continue Watching and My List | Unfinished titles get a note; My List titles are only reported, since they are not watched |
+  | IMDb | Your watchlist and ratings exports | Ratings, IMDb scores and genres fill empty cells |
+  | IMDb dataset | The public [`title.ratings.tsv.gz`](https://datasets.imdbws.com/) (personal, non-commercial use) | Fills empty IMDb scores by IMDb id |
+
+- **Just tell your AI.** Saw something at the cinema, or on a service with no export? Say "I watched X". It asks for your rating and writes it in your journal. If you use IMDb, it checks the title and year with you, then adds it to your IMDb watchlist with the rating you gave, in your signed-in browser.
+- **Nothing is guessed.** A title from your viewing history is written only when one catalog entry matches both the name in your export and a second source (original title and year); anything else waits in `Review.md` for you. A title that has no history behind it (Watch Again, "I watched X") is checked by name and year first, and reported instead of added when it is unclear.
+- **Plain Markdown.** `Films.md` and `Series.md` read well in any editor, including Obsidian, and you can add your own columns.
+- **One HTML page.** Search, genre filters, collections (a film series or a whole cinematic universe), a "By collection" view in release order, and a Share button.
 
 **Needs:** Python 3. A free TMDB API key only for your own history; the sample needs no account and no key.
 
-![The author's watch journal: a grid of posters sorted by IMDb rating](examples/journal_page.jpg)
+![A watch journal page built by this skill](examples/journal_page.jpg)
 
-The author's own journal page, with over a thousand titles. It has extras of its own; the page this skill builds is simpler. Posters and title data: TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.
-
-The invented sample in `examples/`, nine export rows:
-
-```
-export: 9 row(s), 6 title(s) | looked up: 6
-tables: 4 added, 0 updated
-waiting for your check: 2
-  see my-journal/Review.md
-  titles without a hint: my-journal/hints_needed.txt
-```
-
-`Films.md`:
-
-| Date | Title | Local title | Year | Platform | Rewatched |
-|---|---|---|---|---|---|
-| 2026-03-14 | The Copper Lighthouse |  | 2019 | Netflix | Netflix: 2 record(s), 2026-01-02 / 2026-03-14 |
-| 2026-02-01 | Glass Meridian |  | 2021 | Netflix |  |
-| 2026-01-18 | The Paper Orchard | Jardin de Papier | 2017 | Netflix |  |
-
-(Columns that are still empty are left out here.) The catalog holds two films called Glass Meridian; the year picked the right one. And `Review.md` holds what could not be confirmed:
-
-| OK | Export name | Last watched | Hint | Closest catalog entry |
-|---|---|---|---|---|
-|  | Marigold Night Shift | 2026-01-11 | Marigold Night Shift (2009) | Marigold Night Shift (2016, film) |
-|  | Untitled Home Video | 2026-01-05 | none | not found |
-
-![License: MIT](https://img.shields.io/badge/License-MIT-green.svg) ![Claude Code skill](https://img.shields.io/badge/Claude%20Code-skill-582377.svg) ![Language: Python](https://img.shields.io/badge/language-Python-1F3026.svg)
+Posters and title data: TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.
 
 ## Try it on the sample
 
@@ -56,34 +41,49 @@ cd imdb-netflix-watch-journal-to-second-brain
 python -B -X utf8 scripts/watch_journal.py netflix examples/netflix.csv --journal my-journal --catalog examples/catalog.json --hints examples/hints.txt
 ```
 
-It prints the summary shown above and exits with code 1, because two titles wait for you. Add the sample IMDb list and the unfinished list, then build the page:
+```
+export: 9 row(s), 6 title(s) | looked up: 6
+tables: 4 added, 0 updated
+waiting for your check: 2
+  see my-journal/Review.md
+  titles without a hint: my-journal/hints_needed.txt
+```
+
+It exits with code 1, because two titles wait for you. `Films.md` now starts like this (empty columns left out):
+
+| Date | Title | Local title | Year | Platform | Rewatched |
+|---|---|---|---|---|---|
+| 2026-03-14 | The Copper Lighthouse |  | 2019 | Netflix | Netflix: 2 record(s), 2026-01-02 / 2026-03-14 |
+| 2026-02-01 | Glass Meridian |  | 2021 | Netflix |  |
+| 2026-01-18 | The Paper Orchard | Jardin de Papier | 2017 | Netflix |  |
+
+The catalog holds two films called Glass Meridian; the year picked the right one. `Review.md` holds what could not be confirmed:
+
+| OK | Export name | Last watched | Hint | Closest catalog entry |
+|---|---|---|---|---|
+|  | Marigold Night Shift | 2026-01-11 | Marigold Night Shift (2009) | Marigold Night Shift (2016, film) |
+|  | Untitled Home Video | 2026-01-05 | none | not found |
+
+Add the IMDb list and the unfinished list, fill genres and collections, record a cinema visit, and build the page:
 
 ```bash
 python -B -X utf8 scripts/watch_journal.py imdb examples/imdb.csv --journal my-journal
 python -B -X utf8 scripts/watch_journal.py unfinished examples/unfinished.json --journal my-journal
+python -B -X utf8 scripts/watch_journal.py enrich --journal my-journal --catalog examples/catalog.json --collections examples/collections.txt
+python -B -X utf8 scripts/watch_journal.py add "The Lantern Keeper" --journal my-journal --rating 8 --platform Cinema --date 2026-03-20
 python -B -X utf8 scripts/watch_journal.py html --journal my-journal
 ```
 
 ```
 IMDb export: 2 | already in the journal: 1 | added: 1 | episodes skipped: 0
 marked unfinished: 1 | new rows: 0
-written: my-journal/journal.html | 3 film(s), 2 series
+checked: 5 | local titles added: 0 | genres added: 3 | collections added: 1 | not found: 0
+collections file: 2 row(s) set
+added: The Lantern Keeper (film)
+written: my-journal/journal.html | 4 film(s), 2 series
 ```
 
 Then open `my-journal/journal.html`.
-
-To add genres and collections, run `enrich` before `html`. The sample collections file puts a catalog film series and a TV series under one name, the way a cinematic universe mixes films and series:
-
-```bash
-python -B -X utf8 scripts/watch_journal.py enrich --journal my-journal --catalog examples/catalog.json --collections examples/collections.txt
-python -B -X utf8 scripts/watch_journal.py html --journal my-journal
-```
-
-```
-checked: 5 | local titles added: 0 | genres added: 3 | collections added: 1 | not found: 0
-collections file: 2 row(s) set
-written: my-journal/journal.html | 3 film(s), 2 series
-```
 
 ### Your own history
 
@@ -102,16 +102,16 @@ The first run without hints puts every title in the review list and writes `hint
 | `netflix EXPORT.csv` | Group, look up, verify, write. Safe to run again with a newer export |
 | `--hints FILE` | Lines of `export name\|original title\|year\|film or series` |
 | `--date-format` | Date format in the export, default `%m/%d/%y` |
-| `--season-word WORD` | Your language's word for season, part or episode, repeatable |
+| `--season-word WORD` | Your language's word for season, part or episode; repeat it for several words |
 | `approve` | Apply the `x` and `-` marks in `Review.md` |
-| `imdb EXPORT.csv` | Add your IMDb list; fills only empty cells (genres come from its `Genres` column), leaves watch date and platform blank on new rows |
+| `imdb EXPORT.csv` | Add a watchlist or ratings export. Matches by IMDb id first, so a title IMDb names differently is not added twice. Fills only empty cells; leaves watch date and platform blank on new rows |
 | `--journal-start DATE` | A rating older than this marks a listed title as seen before |
-| `unfinished LIST.json` | Note titles you have not finished; the note goes when a title leaves the list |
+| `unfinished LIST.json` | Note titles you have not finished; the note goes when a title leaves that service's list |
+| `add "TITLE"` | Record one title, or update it if it is already there (a series is found without `--series`): `--year`, `--series`, `--rating 1-10`, `--date` (default today), `--no-date`, `--platform`, `--note` |
 | `enrich` | Add posters, local titles, genres and collections; fills only empty cells |
-| `add "TITLE"` | Record one title by hand (cinema, disc, a platform with no export): `--year`, `--series`, `--rating 1-10`, `--date`, `--platform`, `--note` |
-| `--ratings FILE` | With `enrich`: IMDb's [`title.ratings.tsv.gz`](https://datasets.imdbws.com/) (personal, non-commercial use) fills empty IMDb cells by IMDb id |
 | `--collections FILE` | With `enrich`: lines of `title or catalog collection\|collection to write` |
-| `html --title TEXT` | One page with search, genre and collection filters, sorting and a view by collection |
+| `--ratings FILE` | With `enrich`: IMDb's `title.ratings.tsv.gz` fills empty IMDb cells by IMDb id |
+| `html --title TEXT` | Build the page |
 | `--journal DIR` | Where your files live (all commands) |
 | `--catalog FILE`, `--provider FILE.py`, `--language xx-XX` | Where titles are looked up (`netflix`, `enrich`) |
 
@@ -119,19 +119,19 @@ Exit codes: 0 done, 1 done but titles are waiting, 2 input error.
 
 ## Genres and collections
 
-- **Genre.** Your IMDb export's `Genres` column is used first, so your IMDb genres win. Titles that are not on your IMDb list get their genres from the catalog during `enrich`. TMDB genres are written with IMDb's English names (for example `Sci-Fi`) whatever `--language` is, so one genre has one name on the page.
-- **Collection.** A film series, as the catalog knows it: TMDB's collection (for example a trilogy) is written by `enrich`, in the `--language` you use. TMDB has collections for films only, and a large universe is split into several of them. The `--collections` file joins them: each line names a title, a local title or a catalog collection, and the collection it should go under. A TV series can join a film series this way.
+- **Genre.** Your IMDb export's `Genres` column wins. Other titles get genres from the catalog during `enrich`, written with IMDb's English names (for example `Sci-Fi`) whatever `--language` is.
+- **Collection.** TMDB's film collection (for example a trilogy), written by `enrich`. A large universe is split into several TMDB collections, and TMDB has none for series. The `--collections` file joins them:
 
-```
-# title or catalog collection|collection to write
-Copper Coast Collection|Copper Coast Saga
-Harbor Nine|Copper Coast Saga
-```
+  ```
+  # title or catalog collection|collection to write
+  Copper Coast Collection|Copper Coast Saga
+  Harbor Nine|Copper Coast Saga
+  ```
 
-- **On the page.** Genres are shown as buttons with a count; press one to filter, press it again to clear. The main search box also finds collections: a title it finds brings the rest of its collection with it, and typing a series name finds the whole series. Titles that match by name come first. "By collection" shows each collection with two or more titles as its own group, oldest title first, and leaves out the rest. An opened card links to the title on IMDb when its id is known. The Share button sends the link of a published page; for a page opened from your disk it saves a copy you can send (your notes and ratings are in it).
-- **By hand.** `Genre` and `Collection` are ordinary columns. What you type there stays: `enrich` fills only empty cells, and only the collections file changes a filled one.
+- **On the page.** Genre buttons show a count; press one to filter, press it again to clear. The search box also finds collections, and a title it finds brings the rest of its collection with it. "By collection" shows each collection with two or more titles, oldest first. An opened card links to IMDb when the id is known. Share sends the link of a published page; for a page opened from your disk it saves a copy you can send (your notes and ratings are in it).
+- **By hand.** `Genre` and `Collection` are ordinary columns. What you type stays: `enrich` fills only empty cells, and only the collections file changes a filled one.
 
-The journal folder holds `Films.md`, `Series.md`, `Review.md`, `state.json` (what was matched) and `journal.html`. You can edit the tables and add your own columns. Before a table is replaced, the previous version is saved as `.bak`.
+The journal folder holds `Films.md`, `Series.md`, `Review.md`, `state.json` (what was matched) and `journal.html`. Before a table is replaced, the previous version is saved as `.bak`.
 
 A provider of your own is a Python file with `make_provider()`; the interface is described at the top of [scripts/providers.py](scripts/providers.py). It runs as code, so use only files you trust.
 
@@ -141,40 +141,28 @@ A provider of your own is a Python file with `make_provider()`; the interface is
 git clone https://github.com/jenny-gecglr/imdb-netflix-watch-journal-to-second-brain ~/.claude/skills/imdb-netflix-watch-journal-to-second-brain
 ```
 
-Give Claude your export and ask it to update the journal. It asks before anything is sent to TMDB and never marks the review list for you.
+Give Claude your first Netflix export and ask it to start the journal. It asks before anything is sent to TMDB and never marks the review list for you. After the first run it offers the weekly update, and creates the scheduled task only after your yes and your choice of day and time.
 
-## Keep it up to date every week
-
-After the first run the skill offers a weekly update. If you say yes, Claude creates a scheduled task that uses your own signed-in browser:
-
-| Every week | Where from |
-|---|---|
-| New viewing history | Netflix, "Download all" |
-| What you have not finished | "Continue Watching" on Netflix, Disney+ and other services you name |
-| Your IMDb list and ratings | IMDb, watchlist export |
-| The journal page | rebuilt from the journal; new titles get genres and their collection, so a sequel joins its series |
-| Optional: add new titles to your IMDb watchlist | IMDb, only if you ask for it |
-
-It never types a password, never removes, hides or rates anything, and uncertain titles still wait for your check. Reading a service with a browser assistant is between you and that service, so check its terms.
-
-## Why this exists
-
-A viewing history is a list of episode names and dates. Matching it to real films by name alone picks remakes, wrong years and namesakes, and a journal with silent mistakes is not worth keeping. So each title is checked from two sides: the name in your export, and an original title and year from a second source (you, or a model you ask). Only when one catalog entry agrees with both is it written. The rest is a short list you decide on.
+It never types a password, never removes, hides or clears anything on a service, and never accepts an uncertain title. It sets a rating on IMDb only for a title you said you watched, with the number you said. Reading a service with a browser assistant is between you and that service, so check its terms.
 
 ## How it works
 
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"fontFamily":"Georgia, serif","primaryColor":"#1F3026","primaryTextColor":"#C7B3A3","primaryBorderColor":"#8F8E66","lineColor":"#8F8E66","edgeLabelBackground":"#1F3026","tertiaryTextColor":"#C7B3A3"}}}%%
 flowchart LR
-    E["Netflix CSV"]:::cBase --> G["Group episodes into titles"]:::cTool
-    H["hints.txt: original title, year"]:::cBase --> V{"Both names on one entry, year close?"}:::cTool
+    N["Netflix viewing history"]:::cBase --> G["Group episodes into titles"]:::cTool
+    H["Hints: original title, year"]:::cBase --> V{"Both names on one entry, year close?"}:::cTool
     G --> V
     C["TMDB or your catalog"]:::cBase --> V
     V -- "yes" --> T["Films.md and Series.md"]:::cOut
     V -- "no" --> R["Review.md"]:::cOut
     R --> Y{"You mark x or -"}:::cGate
     Y -- "x" --> T
-    I["IMDb CSV, unfinished list"]:::cBase --> T
+    W["Disney+ Watch Again, 'I watched X'"]:::cBase --> K{"Name and year clear?"}:::cGate
+    K -- "yes" --> T
+    U["Continue Watching: Netflix, Disney+, HBO Max"]:::cBase --> T
+    I["IMDb watchlist and ratings exports"]:::cBase --> T
+    D["IMDb ratings dataset"]:::cBase --> P
     T --> P["journal.html"]:::cOut
     classDef cBase fill:#1F3026,stroke:#8F8E66,color:#C7B3A3,stroke-width:1.5px
     classDef cGate fill:#582377,stroke:#A3787B,color:#E6D9CC,stroke-width:1.5px
@@ -182,13 +170,14 @@ flowchart LR
     classDef cOut fill:#77732C,stroke:#C7B3A3,color:#F2E8DD,stroke-width:1.5px
 ```
 
-The exact rule: the catalog entry's known names (all languages and alternative titles) must contain both the export name and the hinted original title, and the release year may differ from the hint by at most 1 for films and 2 for series.
+The exact rule for the viewing history: the catalog entry's known names (all languages and alternative titles) must contain both the export name and the hinted original title, and the release year may differ from the hint by at most 1 for films and 2 for series. For other titles, `enrich` adds details only when the catalog has the exact name and, when the row has a year, that year. A row without a year is filled only when exactly one catalog entry has that name, and then gets its year.
 
 ## What makes it different
 
 - Two-sided verification with a human review list, instead of "best search result".
+- Several services and IMDb end up in one journal, kept current by a weekly task in your own browser.
 - Your data stays in plain Markdown that reads well in any editor, including Obsidian.
-- The lookup is replaceable, so it can be tried and tested with no key at all.
+- The lookup is replaceable, so it runs on the sample with no key at all.
 - Running it again changes only what is new.
 
 ## How it compares
@@ -205,7 +194,8 @@ The exact rule: the catalog entry's known names (all languages and alternative t
 |---|---|---|
 | Python 3 | Everything | python.org or your package manager |
 | TMDB API key | Online lookups, posters | A free account at themoviedb.org; check their current terms |
-| Your exports | Real use | Netflix viewing activity download; IMDb list export |
+| Your exports | Real use | Netflix viewing activity download; IMDb watchlist and ratings exports |
+| A browser assistant in your signed-in browser | The weekly update and IMDb watchlist entries | For example Claude in Chrome |
 | A web browser | Opening the page | Any current one |
 
 No third-party Python packages.
@@ -216,21 +206,21 @@ This product uses the TMDB API but is not endorsed or certified by TMDB.
 
 The page shows this sentence when the journal was built with TMDB lookups. TMDB sets the terms for using its data and posters, including how attribution must look. Read their current terms before you publish anything built with it. The page loads posters from TMDB's image server when you open it.
 
-## Test it yourself
+## Self-check
 
 ```
 python -B -I -X utf8 scripts/selftest.py
 ```
 
-Expected last line: `SELFTEST OK 72/72`. It uses invented titles and makes no network calls.
+Expected last line: `SELFTEST OK 82/82`. It uses invented titles and makes no network calls.
 
 ## FAQ
 
 **What leaves my computer?**
-With TMDB: title names, years and IMDb ids. With `--catalog`: nothing.
+With TMDB: title names, years and IMDb ids. With `--catalog`: nothing. The weekly task reads the services in your own browser.
 
 **My profile is not in English.**
-Pass `--language` (for example `tr-TR`) so local names are known, `--season-word` for your word for season, and give hints with the original titles.
+Pass `--language` (for example `tr-TR`) so local names are known, `--season-word` once for each local word for season, part or episode (for example `--season-word Sezon --season-word Bölüm`), and give hints with the original titles.
 
 **Why was a title I know is right left for review?**
 Usually the hint's year is off, or the catalog does not list the name your export uses. Mark it `x`.
@@ -241,10 +231,9 @@ Remove the row, and set that name's `status` to `dropped` in `state.json`, or th
 ## Limitations
 
 - The TMDB provider uses the public TMDB v3 search endpoint.
-- Tested with invented data on Windows 11 with Python 3.12.
 - Grouping is a heuristic: a film title with two or more colons is grouped as a series under its first part. Such a title usually ends up in the review list.
-- Export formats can change. The Netflix file needs `Title` and `Date`; the IMDb file needs `Const`, `Title`, `Title Type`, `Year`, `Your Rating`, `IMDb Rating` and `Created`, and uses `Genres` when it is there.
-- After an update to this version, the first `enrich` looks up every title once more to read its genres and collection.
+- Disney+ Watch Again shows only some titles and no dates, so those titles have an empty watch date.
+- Export formats and service pages can change. The Netflix file needs `Title` and `Date`; the IMDb file needs `Const`, `Title`, `Title Type`, `Year`, `Your Rating`, `IMDb Rating` and `Created` or `Date Rated`, and uses `Genres` when it is there.
 - Each uncertain or new title costs several API requests; a long history takes a while on the first run.
 - The table format is plain: a `|` inside a title is written as `/`.
 

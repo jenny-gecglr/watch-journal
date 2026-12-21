@@ -93,6 +93,12 @@ def cmd_imdb(args, provider):
     for table in tables.values():
         for row in table.rows:
             existing[(normalise(row.get("Title")), row.get("Year", ""))] = row
+    by_imdb = {}   # the same title can be named differently by IMDb, so the id is tried first
+    for table in tables.values():
+        for row in table.rows:
+            tt = state["titles"].get(row_key(row), {}).get("imdb")
+            if tt:
+                by_imdb[tt] = row
     fresh = {kind: [] for kind in KINDS}
     matched = added = skipped = 0
     for r in entries:
@@ -105,22 +111,26 @@ def cmd_imdb(args, provider):
         genres = genre_text(r.get("Genres", ""))   # IMDb list exports have it; older ones may not
         score = "%s (export %s)" % (r["IMDb Rating"], args.as_of) if r["IMDb Rating"] else ""
         key = (normalise(r["Title"]), r["Year"])
-        listed = r.get("Created") or r.get("Date Rated", "")
-        row = existing.get(key)
+        # only a list export says the title is on a list; a ratings export has no Created column
+        is_list = "Created" in r
+        row = by_imdb.get(r["Const"])
+        if row is None:
+            row = existing.get(key)
         if row is None:
             # watch date, local title and platform stay empty: the export does not know them
             row = {"Title": cell(r["Title"]), "Year": r["Year"], "Genre": genres, "My rating": rating,
-                   "IMDb": score, "Watchlist": "yes", "Added": listed}
+                   "IMDb": score, "Watchlist": "yes" if is_list else "no", "Added": r.get("Created", "")}
             fresh[kind].append(row)
-            existing[key] = row
+            existing[key] = by_imdb[r["Const"]] = row
             added += 1
         else:
             matched += 1
-            row["Added"] = r.get("Created") or row.get("Added") or listed
+            if is_list:
+                row["Added"] = r.get("Created") or row.get("Added", "")
+                row["Watchlist"] = "yes"
             row["My rating"] = row.get("My rating") or rating
             row["IMDb"] = row.get("IMDb") or score
             row["Genre"] = row.get("Genre") or genres
-            row["Watchlist"] = "yes"
             rated = r.get("Date Rated", "")
             if args.journal_start and rated and rated < args.journal_start and not row.get("Rewatched"):
                 row["Rewatched"] = "rated on IMDb on %s, so seen before" % rated
@@ -148,8 +158,14 @@ def cmd_add(args, provider):
         raise JournalError("--date is written YYYY-MM-DD")
     state, tables = load_state(args.journal), load_tables(args.journal)
     kind = "series" if args.series else "film"
-    same = [r for r in tables[kind].rows if normalise(title) in (normalise(r.get("Title")), normalise(r.get("Local title")) or None)
-            and (not args.year or r.get("Year") == args.year)]
+    def called(k):
+        return [r for r in tables[k].rows
+                if normalise(title) in (normalise(r.get("Title")), normalise(r.get("Local title")) or None)
+                and (not args.year or r.get("Year") == args.year)]
+
+    same = called(kind)
+    if not same and not args.series and called("series"):   # a series named without --series
+        kind, same = "series", called("series")
     if len(same) > 1:
         raise JournalError("%d titles are called %s: add --year" % (len(same), title))
     if same:
@@ -283,11 +299,14 @@ def cmd_enrich(args, provider):
         elif info.get("imdb"):
             found = provider.find_imdb(info["imdb"])
         if not found:   # by name: the name must match exactly, and the year when the row has one
+            exact = []
             for ident in provider.search(kind, row.get("Title", ""), row.get("Year", ""))[:5]:
                 d = provider.details(kind, ident)
                 if d and normalise(row.get("Title")) in {normalise(t) for t in d["titles"]}:
-                    found = (kind, ident)
-                    break
+                    exact.append((kind, ident))
+            # without a year, two titles of the same name cannot be told apart
+            if exact and (row.get("Year") or len(exact) == 1):
+                found = exact[0]
         return row, found, provider.details(*found) if found else None
 
     def wanted(row):
@@ -302,6 +321,11 @@ def cmd_enrich(args, provider):
             if not d:
                 missing.append(row.get("Title", ""))
                 continue
+            if not row.get("Year") and d.get("year"):
+                old = state["titles"].pop(row_key(row), None)
+                row["Year"] = d["year"]
+                if old is not None:
+                    state["titles"][row_key(row)] = old
             info = state["titles"].setdefault(row_key(row), {})
             info.update(kind=found[0], id=found[1], poster=d["poster"], imdb=info.get("imdb") or d["imdb_id"],
                         extras=True, collection=cell(d.get("collection", "")))

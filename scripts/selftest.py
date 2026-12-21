@@ -335,6 +335,18 @@ with tmp_ctx() as tmp:
     code, out = run(["imdb", rated, "--journal", journal])
     case("imdb: a ratings export is accepted", code == 0 and rows(journal, "film")["Rated Only 2020"]["My rating"] == "7")
 
+    write(rated, "Const,Your Rating,Date Rated,Title,Title Type,IMDb Rating,Year\n"
+                 "tt9999777,7,2026-01-05,Rated Only Renamed,Movie,6.1,2020\n")
+    before = len(rows(journal, "film"))
+    code, out = run(["imdb", rated, "--journal", journal])
+    case("imdb: the same id under another name is not added twice", code == 0 and len(rows(journal, "film")) == before)
+
+    case("imdb: a ratings export does not mark the watchlist",
+         rows(journal, "film")["Rated Only 2020"]["Watchlist"] == "no" and not rows(journal, "film")["Rated Only 2020"]["Added"])
+    run(["add", "Long Series", "--journal", journal, "--series", "--no-date"])
+    code, out = run(["add", "Long Series", "--journal", journal, "--rating", "8"])
+    case("add: a series named without --series updates the series", "updated: Long Series (series)" in out)
+
     code, out = run(["add", "Seen Before", "--journal", journal, "--no-date", "--platform", "Disney+"])
     case("add --no-date leaves the watch date empty", code == 0 and rows(journal, "film")["Seen Before "]["Date"] == "")
 
