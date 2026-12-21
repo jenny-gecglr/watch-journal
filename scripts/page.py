@@ -15,7 +15,9 @@ def records(tables, state):
         for row in table.rows:
             rating = row.get("My rating", "")
             imdb = re.search(r"\d+(?:\.\d+)?", row.get("IMDb", ""))
-            poster = state["titles"].get(row_key(row), {}).get("poster", "")
+            info = state["titles"].get(row_key(row), {})
+            poster = info.get("poster", "")
+            tt = str(info.get("imdb") or "")
             out.append({
                 "kind": kind,
                 "title": row.get("Title", ""),
@@ -29,6 +31,7 @@ def records(tables, state):
                 "rating": float(rating) if re.fullmatch(r"\d+(\.\d+)?", rating) else None,
                 "imdb": float(imdb.group()) if imdb else None,
                 "poster": poster if poster.startswith("https://") else "",
+                "tt": tt if re.fullmatch(r"tt\d+", tt) else "",
                 "details": [[c, row[c]] for c in ("Watched", "Watchlist", "Rewatched", "Note") if row.get(c)],
             })
     return out
@@ -72,6 +75,10 @@ div.poster{display:flex;align-items:center;justify-content:center;text-align:cen
 .more{display:none;margin-top:12px;padding-top:9px;border-top:1px solid var(--olive);font-size:14px;overflow-wrap:anywhere}
 .card.open .more{display:block}
 .more i{color:var(--sage);font-style:normal}
+.more .link{display:block;margin-top:10px;padding:5px 6px;text-align:center;font-size:13px;text-decoration:none;color:var(--ink);border:1px solid var(--rose);border-radius:3px}
+.more .link:hover{background:var(--rose);color:var(--bg)}
+html{scrollbar-color:var(--olive) var(--bg)}
+.set .grid{scrollbar-width:thin;scrollbar-color:var(--rose) var(--bg)}
 .bar input[list]{min-width:190px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:-12px 0 24px}
 .chips button{font:14px/1.2 Georgia,serif;color:var(--ink);background:var(--card);border:1px solid var(--olive);border-radius:3px;padding:6px 11px;cursor:pointer}
@@ -117,7 +124,7 @@ const card=r=>`<article class="card" tabindex="0" role="button" aria-expanded="f
   ${r.poster?`<img class="poster" loading="lazy" src="${esc(r.poster)}" alt="Poster of ${esc(r.title)}">`:`<div class="poster">${esc(r.title)}</div>`}
   <h2>${esc(r.title)}</h2><div class="local">${[r.local,r.year].filter(Boolean).map(esc).join(" · ")}</div>
   <div class="scores"><div><b>${r.rating??"-"}</b><span>Mine</span></div><div><b>${r.imdb??"-"}</b><span>IMDb</span></div></div>
-  <div class="more">${[["Type",r.kind],["Genre",r.genres.join(", ")],["Platform",r.platform],["Collection",r.collection],["Watched on",r.date||"unknown"],["Added",r.added],...r.details].filter(x=>x[1]).map(x=>`<div><i>${esc(x[0])}:</i> ${esc(x[1])}</div>`).join("")}</div>
+  <div class="more">${[["Type",r.kind],["Genre",r.genres.join(", ")],["Platform",r.platform],["Collection",r.collection],["Watched on",r.date||"unknown"],["Added",r.added],...r.details].filter(x=>x[1]).map(x=>`<div><i>${esc(x[0])}:</i> ${esc(x[1])}</div>`).join("")}${r.tt?`<a class="link" href="https://www.imdb.com/title/${r.tt}/" target="_blank" rel="noopener">Open on IMDb ↗</a>`:""}</div>
  </article>`;
 function draw(){
  const group=kind==="sets"; // the fourth view: collections
@@ -153,7 +160,7 @@ function draw(){
 }
 document.addEventListener("click",e=>{
  const c=e.target.closest(".card");
- if(c){c.setAttribute("aria-expanded",c.classList.toggle("open"))}
+ if(c&&!e.target.closest("a")){c.setAttribute("aria-expanded",c.classList.toggle("open"))}
  const b=e.target.closest("button[data-kind]");
  if(b){kind=b.dataset.kind;
   // "All" clears every filter; the chosen sort order stays
