@@ -78,9 +78,15 @@ div.poster{display:flex;align-items:center;justify-content:center;text-align:cen
 .chips button:hover{border-color:var(--rose)}
 .chips button.on{background:var(--rose);border-color:var(--rose);color:var(--bg)}
 .chips small{opacity:.75}
-.set{margin:0 0 34px}
-.set h3{margin:0 0 12px;padding-bottom:6px;border-bottom:1px solid var(--olive);font-size:22px;font-weight:normal}
-.set h3 small{color:var(--sage);font-size:14px;margin-left:8px}
+.sets{display:flex;flex-wrap:wrap;gap:18px;justify-content:center;align-items:stretch}
+.set{max-width:100%;min-width:300px;background:var(--card);border:1px solid var(--olive);border-radius:6px;padding:14px 16px}
+.set .grid{display:flex;gap:14px;overflow-x:auto;padding:4px 2px 8px;justify-content:safe center;align-items:flex-start}
+.set .card{flex:0 0 118px;background:none;border:0;outline:0;padding:0;border-radius:0}
+.set .card h2{font-size:12px;margin-top:7px}
+.set .local{font-size:13px}
+.set .scores{display:none}
+.set h3{margin:0 0 12px;padding-bottom:8px;border-bottom:1px solid var(--olive);font-size:18px;font-weight:normal;text-align:center}
+.set h3 small{display:block;color:var(--sage);font:13px Georgia,serif;margin-top:4px}
 .empty{text-align:center;color:var(--sage);padding:40px;grid-column:1/-1}
 footer{text-align:center;margin-top:36px;color:var(--sage);font-size:14px}
 </style></head><body><div class="page">
@@ -102,7 +108,9 @@ let kind="all",group=false,genre="";
 const $=s=>document.querySelector(s);
 const esc=t=>String(t??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const count=list=>{const m=new Map();list.forEach(x=>m.set(x,(m.get(x)||0)+1));return [...m].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))};
-const genres=count(DATA.flatMap(r=>r.genres)),collections=count(DATA.map(r=>r.collection).filter(Boolean));
+const genres=count(DATA.flatMap(r=>r.genres)),collections=count(DATA.map(r=>r.collection).filter(Boolean)).filter(c=>c[1]>1);
+// a series needs two titles: one film alone is not a collection view entry
+const series=new Set(collections.map(c=>c[0]));
 const fill=(id,list)=>list.forEach(([v])=>{const o=document.createElement("option");o.value=v;$(id).appendChild(o)});
 fill("#collections",[...collections].sort((a,b)=>a[0].localeCompare(b[0])));
 $("#chips").innerHTML=genres.map(([g,n])=>`<button data-genre="${esc(g)}" aria-pressed="false">${esc(g)} <small>${n}</small></button>`).join("");
@@ -119,7 +127,7 @@ function draw(){
  const shown=DATA.filter(r=>(kind==="all"||r.kind===kind)
   &&(!genre||r.genres.includes(genre))
   &&(!col||r.collection.toLowerCase().includes(col))
-  &&(!group||r.collection));
+  &&(!group||series.has(r.collection)));
  const hit=r=>[r.title,r.local,r.collection,...r.genres,...r.details.map(d=>d[1])].join(" ").toLowerCase().includes(q);
  // a title found by the search brings the rest of its collection with it
  const sets=new Set(q?shown.filter(hit).map(r=>r.collection).filter(Boolean):[]);
@@ -130,6 +138,7 @@ function draw(){
  if(q)list.sort((a,b)=>named(b)-named(a));
  const rated=DATA.filter(r=>r.rating!=null);
  $("#sum").textContent=DATA.length+" titles: "+DATA.filter(r=>r.kind==="film").length+" films, "+DATA.filter(r=>r.kind==="series").length+" series"+(collections.length?" · "+collections.length+" collection"+(collections.length>1?"s":""):"")+(rated.length?" · my average "+(rated.reduce((s,r)=>s+r.rating,0)/rated.length).toFixed(1):"");
+ $("#out").className=group&&list.length?"sets":"";
  if(!list.length){$("#out").innerHTML='<div class="grid"><div class="empty">Nothing matches.</div></div>';return}
  if(!group){$("#out").innerHTML=`<div class="grid">${list.map(card).join("")}</div>`;return}
  const groups=new Map();
