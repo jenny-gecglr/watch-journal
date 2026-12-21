@@ -78,6 +78,9 @@ div.poster{display:flex;align-items:center;justify-content:center;text-align:cen
 .more .link{display:block;margin-top:10px;padding:5px 6px;text-align:center;font-size:13px;text-decoration:none;color:var(--ink);border:1px solid var(--rose);border-radius:3px}
 .more .link:hover{background:var(--rose);color:var(--bg)}
 html{scrollbar-color:var(--olive) var(--bg)}
+.share{text-align:center;margin-top:10px}
+.share button{font:inherit;font-size:15px;color:var(--ink);background:var(--card);border:1px solid var(--rose);border-radius:3px;padding:4px 16px;cursor:pointer}
+.share span{display:block;color:var(--sage);font-size:14px;margin-top:4px}
 .found{text-align:center;color:var(--sage);margin:-10px 0 16px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:-12px 0 24px}
 .chips button{font:14px/1.2 Georgia,serif;color:var(--ink);background:var(--card);border:1px solid var(--olive);border-radius:3px;padding:6px 11px;cursor:pointer}
@@ -99,6 +102,7 @@ footer{text-align:center;margin-top:36px;color:var(--sage);font-size:14px}
 @media(max-width:600px){.page{padding:24px 12px 40px}.grid{grid-template-columns:repeat(2,1fr)}.bar{gap:4px}.bar input,.bar input[list]{width:100%}.bar>*{padding:6px 8px;font-size:15px}.set{min-width:0;width:100%}.set .card{flex-basis:96px}}
 </style></head><body><div class="page">
 <h1>__TITLE__</h1><div class="sum" id="sum"></div>
+<div class="share"><button id="share">Share</button> <span id="shared" role="status"></span></div>
 <div class="bar">
 <input id="find" type="search" placeholder="Search…" aria-label="Search">
 <button data-kind="all" class="on">All</button><button data-kind="film">Films</button><button data-kind="series">Series</button><button data-kind="sets">By collection</button>
@@ -170,6 +174,18 @@ document.addEventListener("click",e=>{
  if(more){const open=$("#chips").classList.toggle("all");more.textContent=open?"Less":"More";more.setAttribute("aria-expanded",open)}
  const chip=e.target.closest("button[data-genre]");
  if(chip){genre=genre===chip.dataset.genre?"":chip.dataset.genre;draw()}
+});
+// on the web: share the link. As a file on your computer: save a copy you can send.
+$("#share").addEventListener("click",async()=>{
+ const say=t=>$("#shared").textContent=t;
+ if(location.protocol.startsWith("http")){
+  try{if(navigator.share){await navigator.share({title:document.title,url:location.href});return}
+   await navigator.clipboard.writeText(location.href);say("Link copied.")}catch(e){if(e.name!=="AbortError")say("Copy the address from the address bar.")}
+  return}
+ const a=document.createElement("a");
+ a.href=URL.createObjectURL(new Blob(["<!doctype html>\n"+document.documentElement.outerHTML],{type:"text/html"}));
+ a.download="watch-journal.html";a.click();URL.revokeObjectURL(a.href);
+ say("A copy was saved to your downloads. Send that file. Your notes and ratings are in it.");
 });
 document.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.classList.contains("card")){e.preventDefault();e.target.click()}});
 ["#find","#sort"].forEach(s=>$(s).addEventListener("input",draw));

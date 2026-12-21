@@ -128,7 +128,7 @@ Copper Coast Collection|Copper Coast Saga
 Harbor Nine|Copper Coast Saga
 ```
 
-- **On the page.** Genres are shown as buttons with a count; press one to filter, press it again to clear. The main search box also finds collections: a title it finds brings the rest of its collection with it, and typing a series name finds the whole series. Titles that match by name come first. "By collection" shows each collection with two or more titles as its own group, oldest title first, and leaves out the rest. An opened card links to the title on IMDb when its id is known.
+- **On the page.** Genres are shown as buttons with a count; press one to filter, press it again to clear. The main search box also finds collections: a title it finds brings the rest of its collection with it, and typing a series name finds the whole series. Titles that match by name come first. "By collection" shows each collection with two or more titles as its own group, oldest title first, and leaves out the rest. An opened card links to the title on IMDb when its id is known. The Share button sends the link of a published page; for a page opened from your disk it saves a copy you can send (your notes and ratings are in it).
 - **By hand.** `Genre` and `Collection` are ordinary columns. What you type there stays: `enrich` fills only empty cells, and only the collections file changes a filled one.
 
 The journal folder holds `Films.md`, `Series.md`, `Review.md`, `state.json` (what was matched) and `journal.html`. You can edit the tables and add your own columns. Before a table is replaced, the previous version is saved as `.bak`.
