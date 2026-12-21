@@ -101,7 +101,7 @@ footer{text-align:center;margin-top:36px;color:var(--sage);font-size:14px}
 <div class="bar">
 <input id="find" type="search" placeholder="Search title, collection or note" aria-label="Search">
 <button data-kind="all" class="on">All</button><button data-kind="film">Films</button><button data-kind="series">Series</button><button data-kind="sets">By collection</button>
-<select id="sort" aria-label="Sort"><option value="date">Newest first</option><option value="rating">My rating</option><option value="imdb">IMDb rating</option><option value="title">Title A to Z</option><option value="newest">Newest release</option><option value="oldest">Oldest release</option></select>
+<select id="sort" aria-label="Sort"><option value="newest">Newest release</option><option value="oldest">Oldest release</option><option value="rating">My rating</option><option value="imdb">IMDb rating</option><option value="title">Title A to Z</option></select>
 <input id="collection" type="search" list="collections" placeholder="Search collections" aria-label="Collection" autocomplete="off"><datalist id="collections"></datalist>
 </div>
 <div class="chips" id="chips"></div>
@@ -139,7 +139,7 @@ function draw(){
  // a title found by the search brings the rest of its collection with it
  const sets=new Set(q?shown.filter(hit).map(r=>r.collection).filter(Boolean):[]);
  const list=q?shown.filter(r=>hit(r)||sets.has(r.collection)):shown;
- list.sort((a,b)=>sort==="rating"?num(b.rating)-num(a.rating):sort==="imdb"?num(b.imdb)-num(a.imdb):sort==="title"?a.title.localeCompare(b.title):sort==="newest"?(b.year||"0").localeCompare(a.year||"0"):sort==="oldest"?(a.year||"9999").localeCompare(b.year||"9999"):(b.date||b.added).localeCompare(a.date||a.added));
+ list.sort((a,b)=>sort==="rating"?num(b.rating)-num(a.rating):sort==="imdb"?num(b.imdb)-num(a.imdb):sort==="title"?a.title.localeCompare(b.title):sort==="newest"?(b.year||"0").localeCompare(a.year||"0"):(a.year||"9999").localeCompare(b.year||"9999"));
  // a search shows the titles that match by name first, then the rest of their collections
  const named=r=>[r.title,r.local].join(" ").toLowerCase().includes(q);
  if(q)list.sort((a,b)=>named(b)-named(a));
