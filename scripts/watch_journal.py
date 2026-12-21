@@ -5,7 +5,7 @@
   python watch_journal.py approve --journal DIR
   python watch_journal.py imdb EXPORT.csv --journal DIR [--journal-start YYYY-MM-DD]
   python watch_journal.py unfinished LIST.json --journal DIR
-  python watch_journal.py enrich --journal DIR [--collections FILE]
+  python watch_journal.py enrich --journal DIR [--collections FILE] [--ratings FILE]
   python watch_journal.py html --journal DIR [--title TEXT]
 
 Lookups use TMDB (TMDB_API_KEY), a local --catalog FILE, or your own --provider FILE.py.
@@ -15,6 +15,7 @@ Exit codes: 0 done, 1 done but titles are waiting for your check, 2 input error.
 import argparse
 import csv
 import datetime
+import gzip
 import json
 import os
 import re
@@ -206,6 +207,30 @@ def apply_collections(tables, state, mapping):
     return changed
 
 
+def fill_ratings(path, tables, state):
+    """Fill empty IMDb cells from IMDb's title.ratings.tsv(.gz), matched by the IMDb id only."""
+    empty = {}
+    for table in tables.values():
+        for row in table.rows:
+            tt = state["titles"].get(row_key(row), {}).get("imdb")
+            if tt and not row.get("IMDb"):
+                empty.setdefault(tt, []).append(row)
+    filled = 0
+    try:
+        opener = gzip.open if path.endswith(".gz") else open
+        with opener(path, "rt", encoding="utf-8") as handle:
+            if handle.readline().split("\t")[:2] != ["tconst", "averageRating"]:
+                raise JournalError("%s is not IMDb's title.ratings file" % path)
+            for line in handle:
+                part = line.split("\t")
+                for row in empty.get(part[0], []):
+                    row["IMDb"] = part[1].strip()
+                    filled += 1
+    except (OSError, UnicodeDecodeError) as error:
+        raise JournalError("cannot read %s: %s" % (path, error))
+    return filled
+
+
 def cmd_enrich(args, provider):
     state, tables = load_state(args.journal), load_tables(args.journal)
 
@@ -252,10 +277,13 @@ def cmd_enrich(args, provider):
                 row["Local title"] = cell(local)
                 local_added += 1
     from_file = apply_collections(tables, state, mapping)
+    rated = fill_ratings(args.ratings, tables, state) if args.ratings else 0
     used(state, provider)
     save(args.journal, tables, state)
     print("checked: %d | local titles added: %d | genres added: %d | collections added: %d | not found: %d"
           % (len(jobs), local_added, genres_added, collections_added, len(missing)))
+    if args.ratings:
+        print("IMDb ratings added: %d" % rated)
     if mapping:
         print("collections file: %d row(s) set" % from_file)
     for title in sorted(missing):
@@ -299,6 +327,7 @@ def build_parser():
             p.add_argument("--language", default="en-US", help="TMDB language for local titles, e.g. tr-TR")
         if name == "enrich":
             p.add_argument("--collections", help="lines of: title or catalog collection|collection to write")
+            p.add_argument("--ratings", help="IMDb's title.ratings.tsv.gz: fills empty IMDb cells")
         if name == "imdb":
             p.add_argument("--journal-start", help="ratings older than this mark a title as seen before")
             p.add_argument("--as-of", default=datetime.date.today().isoformat(), help="date of the export")

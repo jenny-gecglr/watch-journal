@@ -303,6 +303,22 @@ with tmp_ctx() as tmp:
          films["Night Orchard 2001"]["Collection"] == films["Night Orchard Returns 2003"]["Collection"] == "Night Orchard"
          and films["Night Orchard Returns 2003"]["Date"] == "2026-03-15")
 
+    scores = os.path.join(tmp, "title.ratings.tsv")
+    with open(os.path.join(journal, "state.json"), encoding="utf-8") as handle:
+        saved = json.load(handle)
+    for n, info in enumerate(saved["titles"].values()):   # this catalog has no IMDb ids: add some
+        info["imdb"] = "tt999%04d" % n
+    write(os.path.join(journal, "state.json"), json.dumps(saved))
+    ids = saved["titles"]
+    write(scores, "tconst\taverageRating\tnumVotes\n" + "".join("%s\t6.5\t10\n" % v["imdb"] for v in ids.values()))
+    code, out = run(["enrich", "--journal", journal, "--catalog", catalog, "--ratings", scores])
+    films = rows(journal, "film")
+    case("ratings file fills empty IMDb cells by id", code == 0 and bool(ids)
+         and "IMDb ratings added" in out and any(f["IMDb"] == "6.5" for f in films.values()))
+    write(scores, "tconst\taverageRating\tnumVotes\n" + "".join("%s\t1.0\t10\n" % v["imdb"] for v in ids.values()))
+    run(["enrich", "--journal", journal, "--catalog", catalog, "--ratings", scores])
+    case("ratings file leaves filled cells alone", not any(f["IMDb"] == "1.0" for f in rows(journal, "film").values()))
+
 # the shipped examples
 with tempfile.TemporaryDirectory() as tmp:
     examples = os.path.join(HERE, "..", "examples")

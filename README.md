@@ -103,6 +103,7 @@ The first run without hints puts every title in the review list and writes `hint
 | `--journal-start DATE` | A rating older than this marks a listed title as seen before |
 | `unfinished LIST.json` | Note titles you have not finished; the note goes when a title leaves the list |
 | `enrich` | Add posters, local titles, genres and collections; fills only empty cells |
+| `--ratings FILE` | With `enrich`: IMDb's [`title.ratings.tsv.gz`](https://datasets.imdbws.com/) (personal, non-commercial use) fills empty IMDb cells by IMDb id |
 | `--collections FILE` | With `enrich`: lines of `title or catalog collection\|collection to write` |
 | `html --title TEXT` | One page with search, genre and collection filters, sorting and a view by collection |
 | `--journal DIR` | Where your files live (all commands) |
