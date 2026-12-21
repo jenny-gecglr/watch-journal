@@ -26,7 +26,7 @@ One rule above all: nothing is invented. A title from the viewing history goes i
    python -B -X utf8 ~/.claude/skills/imdb-netflix-watch-journal-to-second-brain/scripts/watch_journal.py netflix NetflixViewingHistory.csv --journal JOURNAL
    ```
 
-   For a non-English profile add `--language` (for example `tr-TR`) and one `--season-word` for each local word for season, part or episode (for example `--season-word Sezon --season-word Bölüm`).
+   For a non-English profile add `--language` (for example `de-DE`) and one `--season-word` for each local word for season, part or episode (for example `--season-word Staffel --season-word Folge`).
 4. **Hints.** `JOURNAL/hints_needed.txt` lists names without a second source. Fill `hints.txt` with `name|original title|year|film or series`. You or another model may draft it, using `?` when unsure. A hint only proposes; the catalog still has to agree. Then run again with `--hints hints.txt`.
 5. **The user checks `JOURNAL/Review.md`.** Show the list. Only the user puts `x` (accept) or `-` (leave out). Then run `approve --journal JOURNAL`.
 6. **Optional:** `imdb` (watchlist and ratings exports; it matches by IMDb id first, so a title IMDb names differently is not added twice), `unfinished`, `enrich`, then `html`. Genres come from the IMDb export first, then from the catalog. To put several catalog collections or a TV series under one collection (for example a cinematic universe), the user writes `title or catalog collection|collection to write` lines in a file, and `enrich` takes it with `--collections FILE`. Draft such lines only from names already in the journal, and let the user check them.

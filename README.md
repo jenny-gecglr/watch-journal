@@ -220,7 +220,7 @@ Expected last line: `SELFTEST OK 82/82`. It uses invented titles and makes no ne
 With TMDB: title names, years and IMDb ids. With `--catalog`: nothing. The weekly task reads the services in your own browser.
 
 **My profile is not in English.**
-Pass `--language` (for example `tr-TR`) so local names are known, `--season-word` once for each local word for season, part or episode (for example `--season-word Sezon --season-word Bölüm`), and give hints with the original titles.
+Pass `--language` (for example `de-DE`) so local names are known, `--season-word` once for each local word for season, part or episode (for example `--season-word Staffel --season-word Folge`), and give hints with the original titles.
 
 **Why was a title I know is right left for review?**
 Usually the hint's year is off, or the catalog does not list the name your export uses. Mark it `x`.
