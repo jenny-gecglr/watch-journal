@@ -48,6 +48,22 @@ def row_key(row):
     return "%s|%s" % (cell(row.get("Title")), cell(row.get("Year")))
 
 
+def adopt(tables, state, title, year):
+    """A row you added without a year is the same title when an export names it with one.
+    Takes it out of whichever table holds it, sets the year and returns it; None unless exactly one fits."""
+    found = [(t, r) for t in tables.values() for r in t.rows
+             if year and not r.get("Year") and normalise(title) in (normalise(r.get("Title")), normalise(r.get("Local title")) or None)]
+    if len(found) != 1:
+        return None
+    table, row = found[0]
+    table.rows.remove(row)
+    old = state["titles"].pop(row_key(row), None)
+    row["Year"] = year
+    if old is not None:
+        state["titles"][row_key(row)] = old
+    return row
+
+
 def split_row(line):
     return [c.strip() for c in line.strip().strip("|").split("|")]
 

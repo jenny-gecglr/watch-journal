@@ -35,7 +35,7 @@ One rule above all: nothing is invented. A title from the viewing history goes i
 
 ## When the user says they watched something
 
-If they did not say their rating, ask for it (they may skip it). Run `add "TITLE" --journal DIR` with what they told you (`--rating`, `--platform` such as Cinema, `--date`; `--year` when known), then `enrich` and `html`. The first time, ask whether they use IMDb and want it kept in step. If yes, open the title on IMDb in their signed-in browser, confirm with the user that the title and year are the one they meant, add it to their watchlist and set the rating they said. Set a rating only with the number the user said; never sign in for them. The scripts themselves never write to an IMDb account.
+If they did not say their rating, ask for it (they may skip it). Run `add "TITLE" --journal DIR` with what they told you (`--rating`, `--platform` such as Cinema, `--date`; `--year`, and `--series` for a series: check both before adding), then `enrich` and `html`. The first time, ask whether they use IMDb and want it kept in step. If yes, open the title on IMDb in their signed-in browser, confirm with the user that the title and year are the one they meant, add it to their watchlist and set the rating they said. Set a rating only with the number the user said; never sign in for them. The scripts themselves never write to an IMDb account.
 
 ## Weekly update
 

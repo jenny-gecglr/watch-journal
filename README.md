@@ -17,7 +17,7 @@
   | Netflix | Viewing history ("Download all") and Continue Watching | History is verified into the journal; unfinished titles get a note |
   | Disney+ | Watch Again and Continue Watching | Watch Again titles are added after a name and year check; unfinished titles get a note |
   | HBO Max | My Stuff, both tabs: Continue Watching and My List | Unfinished titles get a note; My List titles are only reported, since they are not watched |
-  | IMDb | Your watchlist and ratings exports | Ratings, IMDb scores and genres fill empty cells |
+  | IMDb | Your watchlist and ratings exports | Titles on your lists are added as seen; ratings, IMDb scores and genres fill empty cells |
   | IMDb dataset | The public [`title.ratings.tsv.gz`](https://datasets.imdbws.com/) (personal, non-commercial use) | Fills empty IMDb scores by IMDb id |
 
 - **Just tell your AI.** Saw something at the cinema, or on a service with no export? Say "I watched X". It asks for your rating and writes it in your journal. If you use IMDb, it checks the title and year with you, then adds it to your IMDb watchlist with the rating you gave, in your signed-in browser.
@@ -27,7 +27,9 @@
 
 **Needs:** Python 3. A free TMDB API key only for your own history; the sample needs no account and no key.
 
-![A watch journal page built by this skill](examples/journal_page.jpg)
+![The author's watch journal: a grid of posters sorted by IMDb rating](examples/journal_page.jpg)
+
+The author's own journal page, with over a thousand titles. It has extras of its own; the page this skill builds is simpler.
 
 Posters and title data: TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.
 
@@ -212,7 +214,7 @@ The page shows this sentence when the journal was built with TMDB lookups. TMDB 
 python -B -I -X utf8 scripts/selftest.py
 ```
 
-Expected last line: `SELFTEST OK 82/82`. It uses invented titles and makes no network calls.
+Expected last line: `SELFTEST OK 86/86`. It uses invented titles and makes no network calls.
 
 ## FAQ
 

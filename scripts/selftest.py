@@ -347,6 +347,25 @@ with tmp_ctx() as tmp:
     code, out = run(["add", "Long Series", "--journal", journal, "--rating", "8"])
     case("add: a series named without --series updates the series", "updated: Long Series (series)" in out)
 
+    def one(journal_dir, name):
+        return [k for kind in ("film", "series") for k in rows(journal_dir, kind) if k.startswith(name + " ")]
+
+    examples_dir = os.path.join(HERE, "..", "examples")
+    for label, extra in (("film", []), ("series added as a film", [])):
+        name = "The Copper Lighthouse" if label == "film" else "Salt and Ledger"
+        loose = os.path.join(tmp, "loose " + label)
+        run(["add", name, "--journal", loose] + extra)
+        run(["imdb", os.path.join(examples_dir, "imdb.csv"), "--journal", loose])
+        case("add without a year, then imdb: one row (%s)" % label, len(one(loose, name)) == 1)
+    loose = os.path.join(tmp, "loose netflix")
+    run(["add", "The Copper Lighthouse", "--journal", loose])
+    run(["netflix", os.path.join(examples_dir, "netflix.csv"), "--journal", loose,
+         "--catalog", os.path.join(examples_dir, "catalog.json"), "--hints", os.path.join(examples_dir, "hints.txt")])
+    case("add without a year, then netflix: one row", len(one(loose, "The Copper Lighthouse")) == 1)
+    run(["add", "The Copper Lighthouse", "--journal", loose, "--date", "2030-05-01"])
+    case("add: a new date is kept beside an older rewatch note",
+         "again on 2030-05-01" in rows(loose, "film")["The Copper Lighthouse 2019"]["Rewatched"])
+
     code, out = run(["add", "Seen Before", "--journal", journal, "--no-date", "--platform", "Disney+"])
     case("add --no-date leaves the watch date empty", code == 0 and rows(journal, "film")["Seen Before "]["Date"] == "")
 

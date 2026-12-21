@@ -29,7 +29,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import netflix          # noqa: E402
 import page             # noqa: E402
 import providers        # noqa: E402
-from journal import (KINDS, JournalError, cell, genre_text, load_state, load_tables,   # noqa: E402
+from journal import (adopt, KINDS, JournalError, cell, genre_text, load_state, load_tables,   # noqa: E402
                      normalise, row_key, save_state, write_file)
 
 IMDB_SERIES = {"tv series", "tv mini series", "tvseries", "tvminiseries"}
@@ -116,6 +116,10 @@ def cmd_imdb(args, provider):
         row = by_imdb.get(r["Const"])
         if row is None:
             row = existing.get(key)
+        adopted = row is None and adopt(tables, state, r["Title"], r["Year"])
+        if adopted:
+            row = existing[key] = by_imdb[r["Const"]] = adopted
+            fresh[kind].append(row)
         if row is None:
             # watch date, local title and platform stay empty: the export does not know them
             row = {"Title": cell(r["Title"]), "Year": r["Year"], "Genre": genres, "My rating": rating,
@@ -161,17 +165,25 @@ def cmd_add(args, provider):
     def called(k):
         return [r for r in tables[k].rows
                 if normalise(title) in (normalise(r.get("Title")), normalise(r.get("Local title")) or None)
-                and (not args.year or r.get("Year") == args.year)]
+                and (not args.year or r.get("Year") in (args.year, "", None))]
 
     same = called(kind)
     if not same and not args.series and called("series"):   # a series named without --series
         kind, same = "series", called("series")
+    if args.year and any(r.get("Year") == args.year for r in same):
+        same = [r for r in same if r.get("Year") == args.year]
     if len(same) > 1:
         raise JournalError("%d titles are called %s: add --year" % (len(same), title))
     if same:
         row = same[0]
-        if day and row.get("Date") and row["Date"] != day and not row.get("Rewatched"):
-            row["Rewatched"] = "again on %s" % day
+        if args.year and not row.get("Year"):
+            old = state["titles"].pop(row_key(row), None)
+            row["Year"] = args.year
+            if old is not None:
+                state["titles"][row_key(row)] = old
+        again = "again on %s" % day
+        if day and row.get("Date") and row["Date"] != day and again not in row.get("Rewatched", ""):
+            row["Rewatched"] = "; ".join(x for x in (row.get("Rewatched"), again) if x)
         row["Date"] = row.get("Date") or day
     else:
         row = {"Title": title, "Year": args.year, "Date": day, "Watchlist": "no"}
