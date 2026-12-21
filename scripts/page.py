@@ -122,7 +122,7 @@ $("#chips").innerHTML=genres.map(([g,n])=>`<button data-genre="${esc(g)}" aria-p
 const card=r=>`<article class="card" tabindex="0" role="button" aria-expanded="false">
   ${r.poster?`<img class="poster" loading="lazy" src="${esc(r.poster)}" alt="Poster of ${esc(r.title)}">`:`<div class="poster">${esc(r.title)}</div>`}
   <h2>${esc(r.title)}</h2><div class="local">${[r.local,r.year].filter(Boolean).map(esc).join(" · ")}</div>
-  ${r.rating!=null||r.imdb!=null?`<div class="scores">${[["Mine",r.rating],["IMDb",r.imdb]].filter(x=>x[1]!=null).map(x=>`<div class="${x[0]==="Mine"?"mine":""}"><b>${x[1]}</b><span>${x[0]}</span></div>`).join("")}</div>`:""}
+  <div class="scores"><div class="mine"><b>${r.rating??"-"}</b><span>Mine</span></div><div><b>${r.imdb??"-"}</b><span>IMDb</span></div></div>
   <div class="more">${[["Type",r.kind],["Genre",r.genres.join(", ")],["Platform",r.platform],["Collection",r.collection],["Watched on",r.date||"unknown"],["Added",r.added],...r.details].filter(x=>x[1]).map(x=>`<div><i>${esc(x[0])}:</i> ${esc(x[1])}</div>`).join("")}${r.tt?`<a class="link" href="https://www.imdb.com/title/${r.tt}/" target="_blank" rel="noopener">Open on IMDb ↗</a>`:""}</div>
  </article>`;
 function draw(){
