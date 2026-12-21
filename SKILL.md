@@ -43,7 +43,7 @@ If they did not say their rating, ask for it (they may skip it). Run `add "TITLE
 Needs a browser you can use in which the user is already signed in (for example Claude in Chrome). If a service asks to sign in, skip it and say so; never type a password or a code.
 
 1. **Netflix history.** Open the viewing activity page, use "Download all", then run `netflix` on the new CSV. Titles already in the journal are not added twice.
-2. **Unfinished titles.** Read the "Continue Watching" row on Netflix, Disney+ and any other service the user named. Write one JSON file, one key per service, then run `unfinished`. If a row could not be read, leave that service out of the file, so its old notes stay.
+2. **Unfinished titles.** Read the "Continue Watching" row on Netflix, Disney+, HBO Max (My Stuff > Continue Watching) and any other service the user named. Write one JSON file, one key per service, then run `unfinished`. If a row could not be read, leave that service out of the file, so its old notes stay.
    Also read the "Watch Again" row where a service has one (Disney+ does): these are titles already finished. For each title not in the journal yet, run `add "TITLE" --journal DIR --no-date --platform NAME` (add `--series` for a series; drop a studio prefix such as "Marvel Studios'"). The row shows only some titles and no dates.
 3. **IMDb lists.** In the browser, export the user's watchlist and ratings from IMDb, wait until each is ready on the Exports page, download them and run `imdb` on each file.
 4. **Page.** Run `enrich` (with `--collections FILE` if the user keeps one), then `html`. New titles get their genres and collection here, and a sequel joins the collection of the films before it.
