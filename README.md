@@ -8,6 +8,11 @@
 
 It groups a Netflix viewing history into titles, confirms each title against a catalog from two sides, and writes Markdown tables and one HTML page. A title it cannot confirm goes to a review list for you instead of into the journal. The page filters by genre and by collection (a film series such as a cinematic universe) and can show each collection on its own, in release order.
 
+**Two ways in, when used as a Claude Code skill:**
+
+- **Just tell your AI.** Watched something at the cinema or on a platform with no export? Say so. It asks for your rating and writes it in your journal; if you use IMDb, it also adds the title to your IMDb watchlist and rates it there, in your own signed-in browser.
+- **Once a week it syncs.** If you set up the weekly run, it reads your Netflix history, your unfinished titles and your IMDb lists, and updates the journal.
+
 **Needs:** Python 3. A free TMDB API key only for your own history; the sample needs no account and no key.
 
 ![The author's watch journal: a grid of posters sorted by IMDb rating](examples/journal_page.jpg)

@@ -36,7 +36,7 @@ One rule above all: nothing is invented. A title goes into the tables only when 
 
 ## When the user says they watched something
 
-Run `add "TITLE" --journal DIR` with what they told you (rating, platform such as Cinema, date), then `enrich` and `html`. If they use IMDb and asked for it, open the title on IMDb in their signed-in browser, add it to the list they use for watched titles and set their rating; check the title and year first, and never sign in for them. The scripts themselves never write to an IMDb account.
+If they did not say their rating, ask for it (they may skip it). Run `add "TITLE" --journal DIR` with what they told you (rating, platform such as Cinema, date), then `enrich` and `html`. The first time, ask whether they use IMDb and want it kept in step; if yes, open the title on IMDb in their signed-in browser, add it to the list they use for watched titles and set their rating; check the title and year first, and never sign in for them. The scripts themselves never write to an IMDb account.
 
 ## Weekly update
 
@@ -44,7 +44,7 @@ Needs a browser you can use in which the user is already signed in (for example 
 
 1. **Netflix history.** Open the viewing activity page, use "Download all", then run `netflix` on the new CSV. Titles already in the journal are not added twice.
 2. **Unfinished titles.** Read the "Continue Watching" row on Netflix, Disney+ and any other service the user named. Write one JSON file, one key per service, then run `unfinished`. If a row could not be read, leave that service out of the file, so its old notes stay.
-3. **IMDb list.** In the browser, export the user's watchlist from IMDb, wait until it is ready on the Exports page, download it and run `imdb` on the file.
+3. **IMDb lists.** In the browser, export the user's watchlist and ratings from IMDb, wait until each is ready on the Exports page, download them and run `imdb` on each file.
 4. **Page.** Run `enrich` (with `--collections FILE` if the user keeps one), then `html`. New titles get their genres and collection here, and a sequel joins the collection of the films before it.
 5. **IMDb watchlist, only if the user asked for it.** For titles added in this run, open the IMDb title page, check that name and year match, and add it to the watchlist. Never rate.
 6. **Report** what was added, what is marked unfinished, what waits for a check and what could not be read.
