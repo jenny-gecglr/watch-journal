@@ -78,7 +78,7 @@ div.poster{display:flex;align-items:center;justify-content:center;text-align:cen
 .more .link{display:block;margin-top:10px;padding:5px 6px;text-align:center;font-size:13px;text-decoration:none;color:var(--ink);border:1px solid var(--rose);border-radius:3px}
 .more .link:hover{background:var(--rose);color:var(--bg)}
 html{scrollbar-color:var(--olive) var(--bg)}
-.share{text-align:center;margin-top:10px}
+.share{position:absolute;top:12px;right:12px;text-align:right;max-width:240px}@media(max-width:600px){.share{position:static;text-align:center;max-width:none;margin-top:10px}}
 .share button{font:inherit;font-size:15px;color:var(--ink);background:var(--card);border:1px solid var(--rose);border-radius:3px;padding:4px 16px;cursor:pointer}
 .share span{display:block;color:var(--sage);font-size:14px;margin-top:4px}
 .found{text-align:center;color:var(--sage);margin:-10px 0 16px}

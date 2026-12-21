@@ -1,9 +1,9 @@
 ---
-name: imdb-netflix-watch-journal-to-second-brain
+name: watch-journal
 description: Keep a private film and series journal in Markdown from Netflix viewing history, Disney+ and HBO Max rows and IMDb exports, with every title checked before it is written. Use when the user shares such an export, says they watched something, asks what they watched, or wants their watch list as a page.
 ---
 
-# imdb-netflix-watch-journal-to-second-brain
+# Watch Journal
 
 One rule above all: nothing is invented. A title from the viewing history goes into the tables only when the name in the user's export and the original title agree with one catalog entry and the year fits; everything else waits in `Review.md` for the user. A title with no history behind it (a Watch Again row, or one the user says they watched) is added only after its name and year are checked; when unsure, report it instead of adding it.
 
@@ -12,7 +12,7 @@ One rule above all: nothing is invented. A title from the viewing history goes i
 | Tool | Check | If it is missing |
 |---|---|---|
 | Python 3 | `python --version` | Install Python 3 |
-| The scripts | `python -B -X utf8 ~/.claude/skills/imdb-netflix-watch-journal-to-second-brain/scripts/selftest.py` ends with `SELFTEST OK` | Do not touch the user's journal until it does |
+| The scripts | `python -B -X utf8 ~/.claude/skills/watch-journal/scripts/selftest.py` ends with `SELFTEST OK` | Do not touch the user's journal until it does |
 | A TMDB API key | The environment variable `TMDB_API_KEY` is set (check that it exists; never print it) | The user creates it at themoviedb.org and sets it. Without it, only `--catalog` and `--provider` work |
 | A journal folder | A folder the user chose, outside any public repository | Ask where. It holds personal viewing data |
 
@@ -23,7 +23,7 @@ One rule above all: nothing is invented. A title from the viewing history goes i
 3. **First run for new titles:**
 
    ```
-   python -B -X utf8 ~/.claude/skills/imdb-netflix-watch-journal-to-second-brain/scripts/watch_journal.py netflix NetflixViewingHistory.csv --journal JOURNAL
+   python -B -X utf8 ~/.claude/skills/watch-journal/scripts/watch_journal.py netflix NetflixViewingHistory.csv --journal JOURNAL
    ```
 
    For a non-English profile add `--language` (for example `de-DE`) and one `--season-word` for each local word for season, part or episode (for example `--season-word Staffel --season-word Folge`).

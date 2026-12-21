@@ -1,8 +1,8 @@
-# Watch History Journal
+# Watch Journal
 
-<img src="assets/banner.jpg" alt="imdb-netflix-watch-journal-to-second-brain" width="770">
+<img src="assets/banner.jpg" alt="watch-journal" width="770">
 
-**Everything you watch, in one private journal, with nothing guessed.**
+**Netflix, Disney+, HBO Max and IMDb in one private journal, with nothing guessed.**
 
 *Python CLI and Claude Code skill*
 
@@ -38,8 +38,8 @@ Posters and title data: TMDB. This product uses the TMDB API but is not endorsed
 The sample in `examples/` is invented, and the catalog is a local file, so nothing goes online:
 
 ```bash
-git clone https://github.com/jenny-gecglr/imdb-netflix-watch-journal-to-second-brain
-cd imdb-netflix-watch-journal-to-second-brain
+git clone https://github.com/jenny-gecglr/watch-journal
+cd watch-journal
 python -B -X utf8 scripts/watch_journal.py netflix examples/netflix.csv --journal my-journal --catalog examples/catalog.json --hints examples/hints.txt
 ```
 
@@ -140,7 +140,7 @@ A provider of your own is a Python file with `make_provider()`; the interface is
 ## Use it as a Claude Code skill
 
 ```
-git clone https://github.com/jenny-gecglr/imdb-netflix-watch-journal-to-second-brain ~/.claude/skills/imdb-netflix-watch-journal-to-second-brain
+git clone https://github.com/jenny-gecglr/watch-journal ~/.claude/skills/watch-journal
 ```
 
 Give Claude your first Netflix export and ask it to start the journal. It asks before anything is sent to TMDB and never marks the review list for you. After the first run it offers the weekly update, and creates the scheduled task only after your yes and your choice of day and time.
