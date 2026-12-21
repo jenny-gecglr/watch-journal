@@ -33,6 +33,11 @@ One rule above all: nothing is invented. A title goes into the tables only when 
 7. **Report** the numbers the script printed: added, updated, waiting.
 8. **Offer the weekly update.** Ask: "Shall I set this up to run once a week?" Only after a yes, and after the user picks the day and the time, create a scheduled task with your app's scheduler. Write the steps below into the task, keeping only the parts the user agreed to.
 
+
+## When the user says they watched something
+
+Run `add "TITLE" --journal DIR` with what they told you (rating, platform such as Cinema, date), then `enrich` and `html`. If they use IMDb and asked for it, open the title on IMDb in their signed-in browser, add it to the list they use for watched titles and set their rating; check the title and year first, and never sign in for them. The scripts themselves never write to an IMDb account.
+
 ## Weekly update
 
 Needs a browser you can use in which the user is already signed in (for example Claude in Chrome). If a service asks to sign in, skip it and say so; never type a password or a code.

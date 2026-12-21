@@ -319,6 +319,22 @@ with tmp_ctx() as tmp:
     run(["enrich", "--journal", journal, "--catalog", catalog, "--ratings", scores])
     case("ratings file leaves filled cells alone", not any(f["IMDb"] == "1.0" for f in rows(journal, "film").values()))
 
+    code, out = run(["add", "Cinema Night", "--journal", journal, "--year", "2024", "--rating", "8", "--platform", "Cinema"])
+    films = rows(journal, "film")
+    case("add: a title told by hand is written with its rating",
+         code == 0 and films["Cinema Night 2024"]["My rating"] == "8" and films["Cinema Night 2024"]["Platform"] == "Cinema")
+    code, out = run(["add", "cinema night", "--journal", journal, "--rating", "9", "--date", "2030-01-02"])
+    films = rows(journal, "film")
+    case("add: the same title again updates its row", code == 0 and "updated" in out
+         and films["Cinema Night 2024"]["My rating"] == "9" and "2030-01-02" in films["Cinema Night 2024"]["Rewatched"])
+    case("add: a rating outside 1 to 10 is refused",
+         run(["add", "Other", "--journal", journal, "--rating", "11"])[0] == 2)
+    rated = os.path.join(tmp, "ratings.csv")
+    write(rated, "Const,Your Rating,Date Rated,Title,Title Type,IMDb Rating,Year\n"
+                 "tt9999777,7,2026-01-05,Rated Only,Movie,6.1,2020\n")
+    code, out = run(["imdb", rated, "--journal", journal])
+    case("imdb: a ratings export is accepted", code == 0 and rows(journal, "film")["Rated Only 2020"]["My rating"] == "7")
+
 # the shipped examples
 with tempfile.TemporaryDirectory() as tmp:
     examples = os.path.join(HERE, "..", "examples")

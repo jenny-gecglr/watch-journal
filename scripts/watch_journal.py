@@ -4,6 +4,7 @@
   python watch_journal.py netflix EXPORT.csv --journal DIR [--hints FILE]
   python watch_journal.py approve --journal DIR
   python watch_journal.py imdb EXPORT.csv --journal DIR [--journal-start YYYY-MM-DD]
+  python watch_journal.py add "TITLE" --journal DIR [--year Y] [--series] [--rating N] [--platform P]
   python watch_journal.py unfinished LIST.json --journal DIR
   python watch_journal.py enrich --journal DIR [--collections FILE] [--ratings FILE]
   python watch_journal.py html --journal DIR [--title TEXT]
@@ -84,9 +85,9 @@ def cmd_imdb(args, provider):
             entries = list(csv.DictReader(handle))
     except (OSError, UnicodeError, csv.Error) as error:
         raise JournalError("cannot read %s (IMDb exports are UTF-8): %s" % (args.export, error))
-    needed = {"Const", "Title", "Title Type", "Year", "Your Rating", "IMDb Rating", "Created"}
-    if not entries or needed - set(entries[0]):
-        raise JournalError("%s needs the columns %s" % (args.export, ", ".join(sorted(needed))))
+    needed = {"Const", "Title", "Title Type", "Year", "Your Rating", "IMDb Rating"}
+    if not entries or needed - set(entries[0]) or not {"Created", "Date Rated"} & set(entries[0]):
+        raise JournalError("%s needs the columns %s" % (args.export, ", ".join(sorted(needed) + ["Created or Date Rated"])))
     state, tables = load_state(args.journal), load_tables(args.journal)
     existing = {}
     for table in tables.values():
@@ -104,17 +105,18 @@ def cmd_imdb(args, provider):
         genres = genre_text(r.get("Genres", ""))   # IMDb list exports have it; older ones may not
         score = "%s (export %s)" % (r["IMDb Rating"], args.as_of) if r["IMDb Rating"] else ""
         key = (normalise(r["Title"]), r["Year"])
+        listed = r.get("Created") or r.get("Date Rated", "")
         row = existing.get(key)
         if row is None:
             # watch date, local title and platform stay empty: the export does not know them
             row = {"Title": cell(r["Title"]), "Year": r["Year"], "Genre": genres, "My rating": rating,
-                   "IMDb": score, "Watchlist": "yes", "Added": r["Created"]}
+                   "IMDb": score, "Watchlist": "yes", "Added": listed}
             fresh[kind].append(row)
             existing[key] = row
             added += 1
         else:
             matched += 1
-            row["Added"] = r["Created"]
+            row["Added"] = r.get("Created") or row.get("Added") or listed
             row["My rating"] = row.get("My rating") or rating
             row["IMDb"] = row.get("IMDb") or score
             row["Genre"] = row.get("Genre") or genres
@@ -129,6 +131,43 @@ def cmd_imdb(args, provider):
     save(args.journal, tables, state)
     print("IMDb export: %d | already in the journal: %d | added: %d | episodes skipped: %d"
           % (len(entries), matched, added, skipped))
+    return 0
+
+
+def cmd_add(args, provider):
+    """One title you tell it about: a cinema visit, a disc, a platform with no export."""
+    title, day = cell(args.title_name), args.date or datetime.date.today().isoformat()
+    if not title:
+        raise JournalError("give the title")
+    if args.rating is not None and not 1 <= args.rating <= 10:
+        raise JournalError("--rating is a whole number from 1 to 10")
+    try:
+        datetime.date.fromisoformat(day)
+    except ValueError:
+        raise JournalError("--date is written YYYY-MM-DD")
+    state, tables = load_state(args.journal), load_tables(args.journal)
+    kind = "series" if args.series else "film"
+    same = [r for r in tables[kind].rows if normalise(r.get("Title")) == normalise(title)
+            and (not args.year or r.get("Year") == args.year)]
+    if len(same) > 1:
+        raise JournalError("%d titles are called %s: add --year" % (len(same), title))
+    if same:
+        row = same[0]
+        if row.get("Date") and row["Date"] != day and not row.get("Rewatched"):
+            row["Rewatched"] = "again on %s" % day
+        row["Date"] = row.get("Date") or day
+    else:
+        row = {"Title": title, "Year": args.year, "Date": day, "Watchlist": "no"}
+        tables[kind].rows.insert(0, row)
+    # what you say now replaces what was there; what you leave out stays
+    if args.rating is not None:
+        row["My rating"] = str(args.rating)
+    if args.platform:
+        row["Platform"] = cell(args.platform)
+    if args.note:
+        row["Note"] = cell(args.note)
+    save(args.journal, tables, state)
+    print("%s: %s (%s)" % ("updated" if same else "added", row["Title"], kind))
     return 0
 
 
@@ -300,7 +339,7 @@ def cmd_html(args, provider):
     return 0
 
 
-COMMANDS = {"netflix": cmd_netflix, "approve": cmd_approve, "imdb": cmd_imdb,
+COMMANDS = {"netflix": cmd_netflix, "approve": cmd_approve, "imdb": cmd_imdb, "add": cmd_add,
             "unfinished": cmd_unfinished, "enrich": cmd_enrich, "html": cmd_html}
 NEEDS_PROVIDER = {"netflix", "enrich"}
 
@@ -314,6 +353,14 @@ def build_parser():
         p.add_argument("--journal", required=True, help="folder for your tables (created if missing)")
         if name in ("netflix", "imdb"):
             p.add_argument("export", help="CSV export")
+        if name == "add":
+            p.add_argument("title_name", metavar="title", help="the title you watched")
+            p.add_argument("--year", default="", help="release year, when two titles share a name")
+            p.add_argument("--series", action="store_true", help="a series, not a film")
+            p.add_argument("--rating", type=int, help="your rating, 1 to 10")
+            p.add_argument("--date", help="watch date YYYY-MM-DD (default today)")
+            p.add_argument("--platform", help="where you watched it, e.g. Cinema")
+            p.add_argument("--note")
         if name == "unfinished":
             p.add_argument("list", help="JSON list of titles you have not finished")
         if name == "netflix":
