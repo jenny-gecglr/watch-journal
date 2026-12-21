@@ -29,7 +29,7 @@ One rule above all: nothing is invented. A title goes into the tables only when 
    For a non-English profile add `--language` (for example `tr-TR`) and the local season words (`--season-word Sezon`).
 4. **Hints.** `JOURNAL/hints_needed.txt` lists names without a second source. Fill `hints.txt` with `name|original title|year|film or series`. You or another model may draft it, using `?` when unsure. A hint only proposes; the catalog still has to agree. Then run again with `--hints hints.txt`.
 5. **The user checks `JOURNAL/Review.md`.** Show the list. Only the user puts `x` (accept) or `-` (leave out). Then run `approve --journal JOURNAL`.
-6. **Optional:** `imdb`, `unfinished`, `enrich`, then `html`.
+6. **Optional:** `imdb`, `unfinished`, `enrich`, then `html`. Genres come from the IMDb export first, then from the catalog. To put several catalog collections or a TV series under one collection (for example a cinematic universe), the user writes `title or catalog collection|collection to write` lines in a file, and `enrich` takes it with `--collections FILE`. Draft such lines only from names already in the journal, and let the user check them.
 7. **Report** the numbers the script printed: added, updated, waiting.
 8. **Offer the weekly update.** Ask: "Shall I set this up to run once a week?" Only after a yes, and after the user picks the day and the time, create a scheduled task with your app's scheduler. Write the steps below into the task, keeping only the parts the user agreed to.
 
@@ -40,7 +40,7 @@ Needs a browser you can use in which the user is already signed in (for example 
 1. **Netflix history.** Open the viewing activity page, use "Download all", then run `netflix` on the new CSV. Titles already in the journal are not added twice.
 2. **Unfinished titles.** Read the "Continue Watching" row on Netflix, Disney+ and any other service the user named. Write one JSON file, one key per service, then run `unfinished`. If a row could not be read, leave that service out of the file, so its old notes stay.
 3. **IMDb list.** In the browser, export the user's watchlist from IMDb, wait until it is ready on the Exports page, download it and run `imdb` on the file.
-4. **Page.** Run `enrich`, then `html`.
+4. **Page.** Run `enrich` (with `--collections FILE` if the user keeps one), then `html`. New titles get their genres and collection here, and a sequel joins the collection of the films before it.
 5. **IMDb watchlist, only if the user asked for it.** For titles added in this run, open the IMDb title page, check that name and year match, and add it to the watchlist. Never rate.
 6. **Report** what was added, what is marked unfinished, what waits for a check and what could not be read.
 

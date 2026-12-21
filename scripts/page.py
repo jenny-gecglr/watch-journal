@@ -1,4 +1,5 @@
-"""The one-file HTML page: search, filter, sort, click a card for details."""
+"""The one-file HTML page: search, filter by type, genre and collection, sort, group by collection,
+click a card for details."""
 import html
 import json
 import re
@@ -24,6 +25,7 @@ def records(tables, state):
                 "added": row.get("Added", ""),
                 "platform": row.get("Platform", ""),
                 "collection": row.get("Collection", ""),
+                "genres": [g.strip() for g in row.get("Genre", "").split(",") if g.strip()],
                 "rating": float(rating) if re.fullmatch(r"\d+(\.\d+)?", rating) else None,
                 "imdb": float(imdb.group()) if imdb else None,
                 "poster": poster if poster.startswith("https://") else "",
@@ -70,44 +72,83 @@ div.poster{display:flex;align-items:center;justify-content:center;text-align:cen
 .more{display:none;margin-top:12px;padding-top:9px;border-top:1px solid var(--olive);font-size:14px;overflow-wrap:anywhere}
 .card.open .more{display:block}
 .more i{color:var(--sage);font-style:normal}
+.bar input[list]{min-width:190px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:-12px 0 24px}
+.chips button{font:14px/1.2 Georgia,serif;color:var(--sage);background:none;border:1px solid var(--olive);border-radius:14px;padding:4px 10px;cursor:pointer}
+.chips button.on{background:var(--olive);color:var(--ink)}
+.chips small{opacity:.75}
+.set{margin:0 0 34px}
+.set h3{margin:0 0 12px;padding-bottom:6px;border-bottom:1px solid var(--olive);font-size:22px;font-weight:normal}
+.set h3 small{color:var(--sage);font-size:14px;margin-left:8px}
 .empty{text-align:center;color:var(--sage);padding:40px;grid-column:1/-1}
 footer{text-align:center;margin-top:36px;color:var(--sage);font-size:14px}
 </style></head><body><div class="page">
 <h1>__TITLE__</h1><div class="sum" id="sum"></div>
 <div class="bar">
-<input id="find" type="search" placeholder="Search title or note" aria-label="Search">
+<input id="find" type="search" placeholder="Search title, collection or note" aria-label="Search">
 <button data-kind="all" class="on">All</button><button data-kind="film">Films</button><button data-kind="series">Series</button>
 <select id="sort" aria-label="Sort"><option value="date">Newest first</option><option value="rating">My rating</option><option value="imdb">IMDb rating</option><option value="title">Title A to Z</option></select>
-<select id="collection" aria-label="Collection"><option value="">All collections</option></select>
+<input id="collection" type="search" list="collections" placeholder="Search collections" aria-label="Collection" autocomplete="off"><datalist id="collections"></datalist>
+<button id="group" aria-pressed="false">By collection</button>
 </div>
-<div class="grid" id="grid"></div>
+<div class="chips" id="chips"></div>
+<div id="out"></div>
 <footer>__FOOT__</footer>
 </div>
 <script>
 const DATA=__DATA__;
-let kind="all";
+let kind="all",group=false,genre="";
 const $=s=>document.querySelector(s);
 const esc=t=>String(t??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-[...new Set(DATA.map(r=>r.collection).filter(Boolean))].sort().forEach(c=>{const o=document.createElement("option");o.value=c;o.textContent=c;$("#collection").appendChild(o)});
-function draw(){
- const q=$("#find").value.toLowerCase(),col=$("#collection").value,sort=$("#sort").value;
- const num=x=>x==null?-1:x;
- const list=DATA.filter(r=>(kind==="all"||r.kind===kind)&&(!col||r.collection===col)&&(!q||[r.title,r.local,...r.details.map(d=>d[1])].join(" ").toLowerCase().includes(q)));
- list.sort((a,b)=>sort==="rating"?num(b.rating)-num(a.rating):sort==="imdb"?num(b.imdb)-num(a.imdb):sort==="title"?a.title.localeCompare(b.title):(b.date||b.added).localeCompare(a.date||a.added));
- const rated=DATA.filter(r=>r.rating!=null);
- $("#sum").textContent=DATA.length+" titles: "+DATA.filter(r=>r.kind==="film").length+" films, "+DATA.filter(r=>r.kind==="series").length+" series"+(rated.length?" · my average "+(rated.reduce((s,r)=>s+r.rating,0)/rated.length).toFixed(1):"");
- $("#grid").innerHTML=list.length?list.map(r=>`<article class="card" tabindex="0" role="button" aria-expanded="false">
+const count=list=>{const m=new Map();list.forEach(x=>m.set(x,(m.get(x)||0)+1));return [...m].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))};
+const genres=count(DATA.flatMap(r=>r.genres)),collections=count(DATA.map(r=>r.collection).filter(Boolean));
+const fill=(id,list)=>list.forEach(([v])=>{const o=document.createElement("option");o.value=v;$(id).appendChild(o)});
+fill("#collections",[...collections].sort((a,b)=>a[0].localeCompare(b[0])));
+$("#chips").innerHTML=genres.map(([g,n])=>`<button data-genre="${esc(g)}" aria-pressed="false">${esc(g)} <small>${n}</small></button>`).join("");
+const card=r=>`<article class="card" tabindex="0" role="button" aria-expanded="false">
   ${r.poster?`<img class="poster" loading="lazy" src="${esc(r.poster)}" alt="Poster of ${esc(r.title)}">`:`<div class="poster">${esc(r.title)}</div>`}
   <h2>${esc(r.title)}</h2><div class="local">${[r.local,r.year].filter(Boolean).map(esc).join(" · ")}</div>
   <div class="scores"><div><b>${r.rating??"-"}</b><span>Mine</span></div><div><b>${r.imdb??"-"}</b><span>IMDb</span></div></div>
-  <div class="more">${[["Type",r.kind],["Platform",r.platform],["Collection",r.collection],["Watched on",r.date||"unknown"],["Added",r.added],...r.details].filter(x=>x[1]).map(x=>`<div><i>${esc(x[0])}:</i> ${esc(x[1])}</div>`).join("")}</div>
- </article>`).join(""):'<div class="empty">Nothing matches.</div>';
+  <div class="more">${[["Type",r.kind],["Genre",r.genres.join(", ")],["Platform",r.platform],["Collection",r.collection],["Watched on",r.date||"unknown"],["Added",r.added],...r.details].filter(x=>x[1]).map(x=>`<div><i>${esc(x[0])}:</i> ${esc(x[1])}</div>`).join("")}</div>
+ </article>`;
+function draw(){
+ const q=$("#find").value.trim().toLowerCase(),col=$("#collection").value.trim().toLowerCase(),sort=$("#sort").value;
+ const num=x=>x==null?-1:x;
+ document.querySelectorAll("#chips button").forEach(b=>{b.classList.toggle("on",b.dataset.genre===genre);b.setAttribute("aria-pressed",b.dataset.genre===genre)});
+ const shown=DATA.filter(r=>(kind==="all"||r.kind===kind)
+  &&(!genre||r.genres.includes(genre))
+  &&(!col||r.collection.toLowerCase().includes(col))
+  &&(!group||r.collection));
+ const hit=r=>[r.title,r.local,r.collection,...r.genres,...r.details.map(d=>d[1])].join(" ").toLowerCase().includes(q);
+ // a title found by the search brings the rest of its collection with it
+ const sets=new Set(q?shown.filter(hit).map(r=>r.collection).filter(Boolean):[]);
+ const list=q?shown.filter(r=>hit(r)||sets.has(r.collection)):shown;
+ list.sort((a,b)=>sort==="rating"?num(b.rating)-num(a.rating):sort==="imdb"?num(b.imdb)-num(a.imdb):sort==="title"?a.title.localeCompare(b.title):(b.date||b.added).localeCompare(a.date||a.added));
+ // a search shows the titles that match by name first, then the rest of their collections
+ const named=r=>[r.title,r.local].join(" ").toLowerCase().includes(q);
+ if(q)list.sort((a,b)=>named(b)-named(a));
+ const rated=DATA.filter(r=>r.rating!=null);
+ $("#sum").textContent=DATA.length+" titles: "+DATA.filter(r=>r.kind==="film").length+" films, "+DATA.filter(r=>r.kind==="series").length+" series"+(collections.length?" · "+collections.length+" collection"+(collections.length>1?"s":""):"")+(rated.length?" · my average "+(rated.reduce((s,r)=>s+r.rating,0)/rated.length).toFixed(1):"");
+ if(!list.length){$("#out").innerHTML='<div class="grid"><div class="empty">Nothing matches.</div></div>';return}
+ if(!group){$("#out").innerHTML=`<div class="grid">${list.map(card).join("")}</div>`;return}
+ const groups=new Map();
+ list.forEach(r=>{if(!groups.has(r.collection))groups.set(r.collection,[]);groups.get(r.collection).push(r)});
+ // a collection is shown in release order, oldest first
+ $("#out").innerHTML=[...groups].sort((a,b)=>a[0].localeCompare(b[0])).map(([name,items])=>{
+  items.sort((a,b)=>(a.year||"9999").localeCompare(b.year||"9999")||a.title.localeCompare(b.title));
+  const years=items.map(r=>r.year).filter(Boolean);
+  const span=years.length?" · "+years[0]+(years[years.length-1]!==years[0]?"–"+years[years.length-1]:""):"";
+  return `<section class="set"><h3>${esc(name)}<small>${items.length} title${items.length>1?"s":""}${span}</small></h3><div class="grid">${items.map(card).join("")}</div></section>`;
+ }).join("");
 }
 document.addEventListener("click",e=>{
- const card=e.target.closest(".card");
- if(card){card.setAttribute("aria-expanded",card.classList.toggle("open"))}
+ const c=e.target.closest(".card");
+ if(c){c.setAttribute("aria-expanded",c.classList.toggle("open"))}
  const b=e.target.closest("button[data-kind]");
  if(b){kind=b.dataset.kind;document.querySelectorAll("button[data-kind]").forEach(x=>x.classList.toggle("on",x===b));draw()}
+ const chip=e.target.closest("button[data-genre]");
+ if(chip){genre=genre===chip.dataset.genre?"":chip.dataset.genre;draw()}
+ if(e.target.closest("#group")){group=!group;$("#group").classList.toggle("on",group);$("#group").setAttribute("aria-pressed",group);draw()}
 });
 document.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.classList.contains("card")){e.preventDefault();e.target.click()}});
 ["#find","#sort","#collection"].forEach(s=>$(s).addEventListener("input",draw));

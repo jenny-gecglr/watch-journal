@@ -5,7 +5,7 @@
   python watch_journal.py approve --journal DIR
   python watch_journal.py imdb EXPORT.csv --journal DIR [--journal-start YYYY-MM-DD]
   python watch_journal.py unfinished LIST.json --journal DIR
-  python watch_journal.py enrich --journal DIR
+  python watch_journal.py enrich --journal DIR [--collections FILE]
   python watch_journal.py html --journal DIR [--title TEXT]
 
 Lookups use TMDB (TMDB_API_KEY), a local --catalog FILE, or your own --provider FILE.py.
@@ -27,8 +27,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import netflix          # noqa: E402
 import page             # noqa: E402
 import providers        # noqa: E402
-from journal import (KINDS, JournalError, cell, load_state, load_tables, normalise,   # noqa: E402
-                     row_key, save_state, write_file)
+from journal import (KINDS, JournalError, cell, genre_text, load_state, load_tables,   # noqa: E402
+                     normalise, row_key, save_state, write_file)
 
 IMDB_SERIES = {"tv series", "tv mini series", "tvseries", "tvminiseries"}
 
@@ -100,13 +100,14 @@ def cmd_imdb(args, provider):
             continue
         kind = "series" if type_name in IMDB_SERIES else "film"
         rating = r["Your Rating"]
+        genres = genre_text(r.get("Genres", ""))   # IMDb list exports have it; older ones may not
         score = "%s (export %s)" % (r["IMDb Rating"], args.as_of) if r["IMDb Rating"] else ""
         key = (normalise(r["Title"]), r["Year"])
         row = existing.get(key)
         if row is None:
             # watch date, local title and platform stay empty: the export does not know them
-            row = {"Title": cell(r["Title"]), "Year": r["Year"], "My rating": rating, "IMDb": score,
-                   "Watchlist": "yes", "Added": r["Created"]}
+            row = {"Title": cell(r["Title"]), "Year": r["Year"], "Genre": genres, "My rating": rating,
+                   "IMDb": score, "Watchlist": "yes", "Added": r["Created"]}
             fresh[kind].append(row)
             existing[key] = row
             added += 1
@@ -115,6 +116,7 @@ def cmd_imdb(args, provider):
             row["Added"] = r["Created"]
             row["My rating"] = row.get("My rating") or rating
             row["IMDb"] = row.get("IMDb") or score
+            row["Genre"] = row.get("Genre") or genres
             row["Watchlist"] = "yes"
             rated = r.get("Date Rated", "")
             if args.journal_start and rated and rated < args.journal_start and not row.get("Rewatched"):
@@ -169,6 +171,41 @@ def cmd_unfinished(args, provider):
     return 0
 
 
+def read_collections(path):
+    """{normalised name: collection} from 'title or catalog collection|collection to write' lines."""
+    mapping = {}
+    if not path:
+        return mapping
+    try:
+        with open(path, encoding="utf-8-sig") as handle:
+            lines = handle.read().splitlines()
+    except (OSError, UnicodeError) as error:
+        raise JournalError("cannot read %s: %s" % (path, error))
+    for line in lines:
+        if line.strip().startswith("#") or "|" not in line:
+            continue
+        name, collection = (p.strip() for p in line.rsplit("|", 1))
+        if normalise(name) and collection:
+            mapping[normalise(name)] = cell(collection)
+    return mapping
+
+
+def apply_collections(tables, state, mapping):
+    """Put each row whose title, local title or catalog collection is in the file into that collection."""
+    changed = 0
+    for table in tables.values():
+        for row in table.rows:
+            info = state["titles"].get(row_key(row), {})
+            for name in (row.get("Title"), row.get("Local title"), info.get("collection"), row.get("Collection")):
+                wanted = mapping.get(normalise(name)) if normalise(name) else None
+                if wanted:
+                    if row.get("Collection") != wanted:
+                        row["Collection"] = wanted
+                        changed += 1
+                    break
+    return changed
+
+
 def cmd_enrich(args, provider):
     state, tables = load_state(args.journal), load_tables(args.journal)
 
@@ -188,23 +225,39 @@ def cmd_enrich(args, provider):
                     break
         return row, found, provider.details(*found) if found else None
 
-    jobs = [(kind, row) for kind, table in tables.items() for row in table.rows
-            if not state["titles"].get(row_key(row), {}).get("poster") or not row.get("Local title")]
-    missing, local_added = [], 0
+    def wanted(row):
+        info = state["titles"].get(row_key(row), {})
+        return not info.get("poster") or not row.get("Local title") or not info.get("extras")
+
+    mapping = read_collections(args.collections)
+    jobs = [(kind, row) for kind, table in tables.items() for row in table.rows if wanted(row)]
+    missing, local_added, genres_added, collections_added = [], 0, 0, 0
     with ThreadPoolExecutor(6) as pool:
         for row, found, d in pool.map(look_up, jobs):
             if not d:
                 missing.append(row.get("Title", ""))
                 continue
             info = state["titles"].setdefault(row_key(row), {})
-            info.update(kind=found[0], id=found[1], poster=d["poster"], imdb=info.get("imdb") or d["imdb_id"])
+            info.update(kind=found[0], id=found[1], poster=d["poster"], imdb=info.get("imdb") or d["imdb_id"],
+                        extras=True, collection=cell(d.get("collection", "")))
+            # only empty cells are filled: a genre from your IMDb export or a collection you typed stays
+            if not row.get("Genre") and d.get("genres"):
+                row["Genre"] = genre_text(d["genres"])
+                genres_added += 1
+            if not row.get("Collection") and d.get("collection"):
+                row["Collection"] = cell(d["collection"])
+                collections_added += 1
             local = d["local_title"]
             if not row.get("Local title") and local and normalise(local) != normalise(row.get("Title")):
                 row["Local title"] = cell(local)
                 local_added += 1
+    from_file = apply_collections(tables, state, mapping)
     used(state, provider)
     save(args.journal, tables, state)
-    print("checked: %d | local titles added: %d | not found: %d" % (len(jobs), local_added, len(missing)))
+    print("checked: %d | local titles added: %d | genres added: %d | collections added: %d | not found: %d"
+          % (len(jobs), local_added, genres_added, collections_added, len(missing)))
+    if mapping:
+        print("collections file: %d row(s) set" % from_file)
     for title in sorted(missing):
         print("  " + title)
     return 0
@@ -244,6 +297,8 @@ def build_parser():
             p.add_argument("--catalog", help="look titles up in this JSON file, not online")
             p.add_argument("--provider", default="tmdb", help="tmdb (default) or a .py file")
             p.add_argument("--language", default="en-US", help="TMDB language for local titles, e.g. tr-TR")
+        if name == "enrich":
+            p.add_argument("--collections", help="lines of: title or catalog collection|collection to write")
         if name == "imdb":
             p.add_argument("--journal-start", help="ratings older than this mark a title as seen before")
             p.add_argument("--as-of", default=datetime.date.today().isoformat(), help="date of the export")

@@ -6,10 +6,10 @@ import shutil
 import unicodedata
 
 COLUMNS = {
-    "film": ["Date", "Title", "Local title", "Year", "Platform", "Collection", "My rating", "IMDb",
+    "film": ["Date", "Title", "Local title", "Year", "Platform", "Collection", "Genre", "My rating", "IMDb",
              "Watchlist", "Added", "Rewatched", "Note"],
-    "series": ["Date", "Title", "Local title", "Year", "Platform", "Collection", "Watched", "My rating", "IMDb",
-               "Watchlist", "Added", "Rewatched", "Note"],
+    "series": ["Date", "Title", "Local title", "Year", "Platform", "Collection", "Genre", "Watched", "My rating",
+               "IMDb", "Watchlist", "Added", "Rewatched", "Note"],
 }
 FILES = {"film": "Films.md", "series": "Series.md"}
 KINDS = ("film", "series")
@@ -30,6 +30,18 @@ def normalise(title):
 
 def cell(value):
     return str(value or "").replace("|", "/").replace("\n", " ").strip()
+
+
+def genre_text(genres):
+    """One cell from a list or a comma-separated text: 'Action, Sci-Fi'. Duplicates go, order stays."""
+    if isinstance(genres, str):
+        genres = genres.split(",")
+    out = []
+    for g in genres or []:
+        g = cell(g)
+        if g and g.casefold() not in [o.casefold() for o in out]:
+            out.append(g)
+    return ", ".join(out)
 
 
 def row_key(row):

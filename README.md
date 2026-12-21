@@ -6,7 +6,7 @@
 
 *Python CLI and Claude Code skill*
 
-It groups a Netflix viewing history into titles, confirms each title against a catalog from two sides, and writes Markdown tables and one HTML page. A title it cannot confirm goes to a review list for you instead of into the journal.
+It groups a Netflix viewing history into titles, confirms each title against a catalog from two sides, and writes Markdown tables and one HTML page. A title it cannot confirm goes to a review list for you instead of into the journal. The page filters by genre and by collection (a film series such as a cinematic universe) and can show each collection on its own, in release order.
 
 **Needs:** Python 3. A free TMDB API key only for your own history; the sample needs no account and no key.
 
@@ -67,6 +67,19 @@ written: my-journal/journal.html | 3 film(s), 2 series
 
 Then open `my-journal/journal.html`.
 
+To add genres and collections, run `enrich` before `html`. The sample collections file puts a catalog film series and a TV series under one name, the way a cinematic universe mixes films and series:
+
+```bash
+python -B -X utf8 scripts/watch_journal.py enrich --journal my-journal --catalog examples/catalog.json --collections examples/collections.txt
+python -B -X utf8 scripts/watch_journal.py html --journal my-journal
+```
+
+```
+checked: 5 | local titles added: 0 | genres added: 3 | collections added: 1 | not found: 0
+collections file: 2 row(s) set
+written: my-journal/journal.html | 3 film(s), 2 series
+```
+
 ### Your own history
 
 Set `TMDB_API_KEY` and drop `--catalog`:
@@ -86,15 +99,30 @@ The first run without hints puts every title in the review list and writes `hint
 | `--date-format` | Date format in the export, default `%m/%d/%y` |
 | `--season-word WORD` | Your language's word for season, part or episode, repeatable |
 | `approve` | Apply the `x` and `-` marks in `Review.md` |
-| `imdb EXPORT.csv` | Add your IMDb list; fills only empty cells, leaves watch date and platform blank on new rows |
+| `imdb EXPORT.csv` | Add your IMDb list; fills only empty cells (genres come from its `Genres` column), leaves watch date and platform blank on new rows |
 | `--journal-start DATE` | A rating older than this marks a listed title as seen before |
 | `unfinished LIST.json` | Note titles you have not finished; the note goes when a title leaves the list |
-| `enrich` | Add posters and local titles |
-| `html --title TEXT` | One page with search, filter and sorting |
+| `enrich` | Add posters, local titles, genres and collections; fills only empty cells |
+| `--collections FILE` | With `enrich`: lines of `title or catalog collection\|collection to write` |
+| `html --title TEXT` | One page with search, genre and collection filters, sorting and a view by collection |
 | `--journal DIR` | Where your files live (all commands) |
 | `--catalog FILE`, `--provider FILE.py`, `--language xx-XX` | Where titles are looked up (`netflix`, `enrich`) |
 
 Exit codes: 0 done, 1 done but titles are waiting, 2 input error.
+
+## Genres and collections
+
+- **Genre.** Your IMDb export's `Genres` column is used first, so your IMDb genres win. Titles that are not on your IMDb list get their genres from the catalog during `enrich`. TMDB genres are written with IMDb's English names (for example `Sci-Fi`) whatever `--language` is, so one genre has one name on the page.
+- **Collection.** A film series, as the catalog knows it: TMDB's collection (for example a trilogy) is written by `enrich`, in the `--language` you use. TMDB has collections for films only, and a large universe is split into several of them. The `--collections` file joins them: each line names a title, a local title or a catalog collection, and the collection it should go under. A TV series can join a film series this way.
+
+```
+# title or catalog collection|collection to write
+Copper Coast Collection|Copper Coast Saga
+Harbor Nine|Copper Coast Saga
+```
+
+- **On the page.** Genres are shown as buttons with a count; press one to filter, press it again to clear. The main search box also finds collections: a title it finds brings the rest of its collection with it, and typing a series name finds the whole series. Titles that match by name come first. The collection box searches collection names only, as you type, so a long list of collections never becomes one long menu. "By collection" shows each collection as its own group, oldest title first, and hides titles that are in none.
+- **By hand.** `Genre` and `Collection` are ordinary columns. What you type there stays: `enrich` fills only empty cells, and only the collections file changes a filled one.
 
 The journal folder holds `Films.md`, `Series.md`, `Review.md`, `state.json` (what was matched) and `journal.html`. You can edit the tables and add your own columns. Before a table is replaced, the previous version is saved as `.bak`.
 
@@ -117,7 +145,7 @@ After the first run the skill offers a weekly update. If you say yes, Claude cre
 | New viewing history | Netflix, "Download all" |
 | What you have not finished | "Continue Watching" on Netflix, Disney+ and other services you name |
 | Your IMDb list and ratings | IMDb, watchlist export |
-| The journal page | rebuilt from the journal |
+| The journal page | rebuilt from the journal; new titles get genres and their collection, so a sequel joins its series |
 | Optional: add new titles to your IMDb watchlist | IMDb, only if you ask for it |
 
 It never types a password, never removes, hides or rates anything, and uncertain titles still wait for your check. Reading a service with a browser assistant is between you and that service, so check its terms.
@@ -187,7 +215,7 @@ The page shows this sentence when the journal was built with TMDB lookups. TMDB 
 python -B -I -X utf8 scripts/selftest.py
 ```
 
-Expected last line: `SELFTEST OK 58/58`. It uses invented titles and makes no network calls.
+Expected last line: `SELFTEST OK 72/72`. It uses invented titles and makes no network calls.
 
 ## FAQ
 
@@ -208,7 +236,8 @@ Remove the row, and set that name's `status` to `dropped` in `state.json`, or th
 - The TMDB provider uses the public TMDB v3 search endpoint.
 - Tested with invented data on Windows 11 with Python 3.12.
 - Grouping is a heuristic: a film title with two or more colons is grouped as a series under its first part. Such a title usually ends up in the review list.
-- Export formats can change. The Netflix file needs `Title` and `Date`; the IMDb file needs `Const`, `Title`, `Title Type`, `Year`, `Your Rating`, `IMDb Rating` and `Created`.
+- Export formats can change. The Netflix file needs `Title` and `Date`; the IMDb file needs `Const`, `Title`, `Title Type`, `Year`, `Your Rating`, `IMDb Rating` and `Created`, and uses `Genres` when it is there.
+- After an update to this version, the first `enrich` looks up every title once more to read its genres and collection.
 - Each uncertain or new title costs several API requests; a long history takes a while on the first run.
 - The table format is plain: a `|` inside a title is written as `/`.
 
