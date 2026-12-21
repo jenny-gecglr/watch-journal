@@ -11,7 +11,7 @@ It groups a Netflix viewing history into titles, confirms each title against a c
 **Two ways in, when used as a Claude Code skill:**
 
 - **Just tell your AI.** Watched something at the cinema or on a platform with no export? Say so. It asks for your rating and writes it in your journal; if you use IMDb, it also adds the title to your IMDb watchlist and rates it there, in your own signed-in browser.
-- **Once a week it syncs.** If you set up the weekly run, it reads your Netflix history, your unfinished titles and your IMDb lists, and updates the journal.
+- **Once a week it syncs.** If you set up the weekly run, it reads your Netflix history, your unfinished titles, the Disney+ "Watch Again" row and your IMDb lists, and updates the journal.
 
 **Needs:** Python 3. A free TMDB API key only for your own history; the sample needs no account and no key.
 

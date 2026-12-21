@@ -136,24 +136,25 @@ def cmd_imdb(args, provider):
 
 def cmd_add(args, provider):
     """One title you tell it about: a cinema visit, a disc, a platform with no export."""
-    title, day = cell(args.title_name), args.date or datetime.date.today().isoformat()
+    title, day = cell(args.title_name), "" if args.no_date else args.date or datetime.date.today().isoformat()
     if not title:
         raise JournalError("give the title")
     if args.rating is not None and not 1 <= args.rating <= 10:
         raise JournalError("--rating is a whole number from 1 to 10")
     try:
-        datetime.date.fromisoformat(day)
+        if day:
+            datetime.date.fromisoformat(day)
     except ValueError:
         raise JournalError("--date is written YYYY-MM-DD")
     state, tables = load_state(args.journal), load_tables(args.journal)
     kind = "series" if args.series else "film"
-    same = [r for r in tables[kind].rows if normalise(r.get("Title")) == normalise(title)
+    same = [r for r in tables[kind].rows if normalise(title) in (normalise(r.get("Title")), normalise(r.get("Local title")) or None)
             and (not args.year or r.get("Year") == args.year)]
     if len(same) > 1:
         raise JournalError("%d titles are called %s: add --year" % (len(same), title))
     if same:
         row = same[0]
-        if row.get("Date") and row["Date"] != day and not row.get("Rewatched"):
+        if day and row.get("Date") and row["Date"] != day and not row.get("Rewatched"):
             row["Rewatched"] = "again on %s" % day
         row["Date"] = row.get("Date") or day
     else:
@@ -361,6 +362,7 @@ def build_parser():
             p.add_argument("--date", help="watch date YYYY-MM-DD (default today)")
             p.add_argument("--platform", help="where you watched it, e.g. Cinema")
             p.add_argument("--note")
+            p.add_argument("--no-date", action="store_true", help="watch date unknown, e.g. a \"Watch Again\" row")
         if name == "unfinished":
             p.add_argument("list", help="JSON list of titles you have not finished")
         if name == "netflix":
