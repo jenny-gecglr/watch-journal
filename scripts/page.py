@@ -57,7 +57,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 Georgia,serif
 .page{max-width:1180px;margin:0 auto;padding:36px 20px 60px}
 h1{text-align:center;margin:0 0 6px;font-size:clamp(28px,5vw,44px);letter-spacing:.03em}
 .sum{text-align:center;color:var(--sage)}
-.bar{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:22px 0 26px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:12px 0 26px;padding:10px 0;position:sticky;top:0;z-index:5;background:var(--bg)}
 .bar>*{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--sage);border-radius:3px;padding:7px 12px}
 .bar input{min-width:220px}
 .bar button{cursor:pointer}
@@ -78,16 +78,16 @@ div.poster{display:flex;align-items:center;justify-content:center;text-align:cen
 .more .link{display:block;margin-top:10px;padding:5px 6px;text-align:center;font-size:13px;text-decoration:none;color:var(--ink);border:1px solid var(--rose);border-radius:3px}
 .more .link:hover{background:var(--rose);color:var(--bg)}
 html{scrollbar-color:var(--olive) var(--bg)}
-.set .grid{scrollbar-width:thin;scrollbar-color:var(--rose) var(--bg)}
-.bar input[list]{min-width:190px}
+.found{text-align:center;color:var(--sage);margin:-10px 0 16px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:-12px 0 24px}
 .chips button{font:14px/1.2 Georgia,serif;color:var(--ink);background:var(--card);border:1px solid var(--olive);border-radius:3px;padding:6px 11px;cursor:pointer}
 .chips button:hover{border-color:var(--rose)}
 .chips button.on{background:var(--rose);border-color:var(--rose);color:var(--bg)}
 .chips small{opacity:.75}
+.chips:not(.all) button:nth-child(n+9):not(#more):not(.on){display:none}
 .sets{display:flex;flex-wrap:wrap;gap:18px;justify-content:center;align-items:stretch}
 .set{max-width:100%;min-width:300px;background:var(--card);border:1px solid var(--olive);border-radius:6px;padding:14px 16px}
-.set .grid{display:flex;gap:14px;overflow-x:auto;padding:4px 2px 8px;justify-content:safe center;align-items:flex-start}
+.set .grid{display:flex;flex-wrap:wrap;gap:16px 14px;padding:4px 2px;justify-content:center;align-items:flex-start}
 .set .card{flex:0 0 118px;background:none;border:0;outline:0;padding:0;border-radius:0}
 .set .card h2{font-size:12px;margin-top:7px}
 .set .local{font-size:13px}
@@ -96,15 +96,16 @@ html{scrollbar-color:var(--olive) var(--bg)}
 .set h3 small{display:block;color:var(--sage);font:13px Georgia,serif;margin-top:4px}
 .empty{text-align:center;color:var(--sage);padding:40px;grid-column:1/-1}
 footer{text-align:center;margin-top:36px;color:var(--sage);font-size:14px}
+@media(max-width:600px){.page{padding:24px 12px 40px}.grid{grid-template-columns:repeat(2,1fr)}.bar{gap:4px}.bar input,.bar input[list]{width:100%}.bar>*{padding:6px 8px;font-size:15px}.set{min-width:0;width:100%}.set .card{flex-basis:96px}}
 </style></head><body><div class="page">
 <h1>__TITLE__</h1><div class="sum" id="sum"></div>
 <div class="bar">
-<input id="find" type="search" placeholder="Search title, collection or note" aria-label="Search">
+<input id="find" type="search" placeholder="Search…" aria-label="Search">
 <button data-kind="all" class="on">All</button><button data-kind="film">Films</button><button data-kind="series">Series</button><button data-kind="sets">By collection</button>
 <select id="sort" aria-label="Sort"><option value="newest">Newest release</option><option value="oldest">Oldest release</option><option value="rating">My rating</option><option value="imdb">IMDb rating</option><option value="title">Title A to Z</option></select>
-<input id="collection" type="search" list="collections" placeholder="Search collections" aria-label="Collection" autocomplete="off"><datalist id="collections"></datalist>
 </div>
 <div class="chips" id="chips"></div>
+<div class="found" id="found" aria-live="polite"></div>
 <div id="out"></div>
 <footer>__FOOT__</footer>
 </div>
@@ -117,23 +118,20 @@ const count=list=>{const m=new Map();list.forEach(x=>m.set(x,(m.get(x)||0)+1));r
 const genres=count(DATA.flatMap(r=>r.genres)),collections=count(DATA.map(r=>r.collection).filter(Boolean)).filter(c=>c[1]>1);
 // a series needs two titles: one film alone is not a collection view entry
 const series=new Set(collections.map(c=>c[0]));
-const fill=(id,list)=>list.forEach(([v])=>{const o=document.createElement("option");o.value=v;$(id).appendChild(o)});
-fill("#collections",[...collections].sort((a,b)=>a[0].localeCompare(b[0])));
-$("#chips").innerHTML=genres.map(([g,n])=>`<button data-genre="${esc(g)}" aria-pressed="false">${esc(g)} <small>${n}</small></button>`).join("");
+$("#chips").innerHTML=genres.map(([g,n])=>`<button data-genre="${esc(g)}" aria-pressed="false">${esc(g)} <small>${n}</small></button>`).join("")+(genres.length>8?`<button id="more" aria-expanded="false">More</button>`:"");
 const card=r=>`<article class="card" tabindex="0" role="button" aria-expanded="false">
   ${r.poster?`<img class="poster" loading="lazy" src="${esc(r.poster)}" alt="Poster of ${esc(r.title)}">`:`<div class="poster">${esc(r.title)}</div>`}
   <h2>${esc(r.title)}</h2><div class="local">${[r.local,r.year].filter(Boolean).map(esc).join(" · ")}</div>
-  <div class="scores"><div><b>${r.rating??"-"}</b><span>Mine</span></div><div><b>${r.imdb??"-"}</b><span>IMDb</span></div></div>
+  ${r.rating!=null||r.imdb!=null?`<div class="scores">${[["Mine",r.rating],["IMDb",r.imdb]].filter(x=>x[1]!=null).map(x=>`<div class="${x[0]==="Mine"?"mine":""}"><b>${x[1]}</b><span>${x[0]}</span></div>`).join("")}</div>`:""}
   <div class="more">${[["Type",r.kind],["Genre",r.genres.join(", ")],["Platform",r.platform],["Collection",r.collection],["Watched on",r.date||"unknown"],["Added",r.added],...r.details].filter(x=>x[1]).map(x=>`<div><i>${esc(x[0])}:</i> ${esc(x[1])}</div>`).join("")}${r.tt?`<a class="link" href="https://www.imdb.com/title/${r.tt}/" target="_blank" rel="noopener">Open on IMDb ↗</a>`:""}</div>
  </article>`;
 function draw(){
  const group=kind==="sets"; // the fourth view: collections
- const q=$("#find").value.trim().toLowerCase(),col=$("#collection").value.trim().toLowerCase(),sort=$("#sort").value;
+ const q=$("#find").value.trim().toLowerCase(),sort=$("#sort").value;
  const num=x=>x==null?-1:x;
  document.querySelectorAll("#chips button").forEach(b=>{b.classList.toggle("on",b.dataset.genre===genre);b.setAttribute("aria-pressed",b.dataset.genre===genre)});
  const shown=DATA.filter(r=>(kind==="all"||group||r.kind===kind)
   &&(!genre||r.genres.includes(genre))
-  &&(!col||r.collection.toLowerCase().includes(col))
   &&(!group||series.has(r.collection)));
  const hit=r=>[r.title,r.local,r.collection,...r.genres,...r.details.map(d=>d[1])].join(" ").toLowerCase().includes(q);
  // a title found by the search brings the rest of its collection with it
@@ -145,6 +143,8 @@ function draw(){
  if(q)list.sort((a,b)=>named(b)-named(a));
  const rated=DATA.filter(r=>r.rating!=null);
  $("#sum").textContent=DATA.length+" titles: "+DATA.filter(r=>r.kind==="film").length+" films, "+DATA.filter(r=>r.kind==="series").length+" series"+(collections.length?" · "+collections.length+" collection"+(collections.length>1?"s":""):"")+(rated.length?" · my average "+(rated.reduce((s,r)=>s+r.rating,0)/rated.length).toFixed(1):"");
+ const by=[genre,q&&`"${$("#find").value.trim()}"`].filter(Boolean).join(" · ");
+ $("#found").textContent=by||kind!=="all"?(by?by+": ":"")+list.length+" result"+(list.length===1?"":"s"):"";
  $("#out").className=group&&list.length?"sets":"";
  if(!list.length){$("#out").innerHTML='<div class="grid"><div class="empty">Nothing matches.</div></div>';return}
  if(!group){$("#out").innerHTML=`<div class="grid">${list.map(card).join("")}</div>`;return}
@@ -164,13 +164,15 @@ document.addEventListener("click",e=>{
  const b=e.target.closest("button[data-kind]");
  if(b){kind=b.dataset.kind;
   // "All" clears every filter; the chosen sort order stays
-  if(kind==="all"){genre="";$("#find").value=$("#collection").value=""}
+  if(kind==="all"){genre="";$("#find").value=""}
   document.querySelectorAll("button[data-kind]").forEach(x=>x.classList.toggle("on",x===b));draw()}
+ const more=e.target.closest("#more");
+ if(more){const open=$("#chips").classList.toggle("all");more.textContent=open?"Less":"More";more.setAttribute("aria-expanded",open)}
  const chip=e.target.closest("button[data-genre]");
  if(chip){genre=genre===chip.dataset.genre?"":chip.dataset.genre;draw()}
 });
 document.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.classList.contains("card")){e.preventDefault();e.target.click()}});
-["#find","#sort","#collection"].forEach(s=>$(s).addEventListener("input",draw));
+["#find","#sort"].forEach(s=>$(s).addEventListener("input",draw));
 draw();
 </script></body></html>
 """
