@@ -74,8 +74,9 @@ div.poster{display:flex;align-items:center;justify-content:center;text-align:cen
 .more i{color:var(--sage);font-style:normal}
 .bar input[list]{min-width:190px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:-12px 0 24px}
-.chips button{font:14px/1.2 Georgia,serif;color:var(--sage);background:none;border:1px solid var(--olive);border-radius:14px;padding:4px 10px;cursor:pointer}
-.chips button.on{background:var(--olive);color:var(--ink)}
+.chips button{font:14px/1.2 Georgia,serif;color:var(--ink);background:var(--card);border:1px solid var(--olive);border-radius:3px;padding:6px 11px;cursor:pointer}
+.chips button:hover{border-color:var(--rose)}
+.chips button.on{background:var(--rose);border-color:var(--rose);color:var(--bg)}
 .chips small{opacity:.75}
 .set{margin:0 0 34px}
 .set h3{margin:0 0 12px;padding-bottom:6px;border-bottom:1px solid var(--olive);font-size:22px;font-weight:normal}
@@ -134,7 +135,7 @@ function draw(){
  const groups=new Map();
  list.forEach(r=>{if(!groups.has(r.collection))groups.set(r.collection,[]);groups.get(r.collection).push(r)});
  // a collection is shown in release order, oldest first
- $("#out").innerHTML=[...groups].sort((a,b)=>a[0].localeCompare(b[0])).map(([name,items])=>{
+ $("#out").innerHTML=[...groups].sort((a,b)=>sort==="rating"||sort==="imdb"?0:a[0].localeCompare(b[0])).map(([name,items])=>{
   items.sort((a,b)=>(a.year||"9999").localeCompare(b.year||"9999")||a.title.localeCompare(b.title));
   const years=items.map(r=>r.year).filter(Boolean);
   const span=years.length?" · "+years[0]+(years[years.length-1]!==years[0]?"–"+years[years.length-1]:""):"";
@@ -145,7 +146,10 @@ document.addEventListener("click",e=>{
  const c=e.target.closest(".card");
  if(c){c.setAttribute("aria-expanded",c.classList.toggle("open"))}
  const b=e.target.closest("button[data-kind]");
- if(b){kind=b.dataset.kind;document.querySelectorAll("button[data-kind]").forEach(x=>x.classList.toggle("on",x===b));draw()}
+ if(b){kind=b.dataset.kind;
+  // "All" clears every filter; the chosen sort order stays
+  if(kind==="all"){genre="";group=false;$("#find").value=$("#collection").value="";$("#group").classList.remove("on");$("#group").setAttribute("aria-pressed",false)}
+  document.querySelectorAll("button[data-kind]").forEach(x=>x.classList.toggle("on",x===b));draw()}
  const chip=e.target.closest("button[data-genre]");
  if(chip){genre=genre===chip.dataset.genre?"":chip.dataset.genre;draw()}
  if(e.target.closest("#group")){group=!group;$("#group").classList.toggle("on",group);$("#group").setAttribute("aria-pressed",group);draw()}
