@@ -94,7 +94,7 @@ footer{text-align:center;margin-top:36px;color:var(--sage);font-size:14px}
 <div class="bar">
 <input id="find" type="search" placeholder="Search title, collection or note" aria-label="Search">
 <button data-kind="all" class="on">All</button><button data-kind="film">Films</button><button data-kind="series">Series</button><button data-kind="sets">By collection</button>
-<select id="sort" aria-label="Sort"><option value="date">Newest first</option><option value="rating">My rating</option><option value="imdb">IMDb rating</option><option value="title">Title A to Z</option><option value="newest">Release year (newest)</option><option value="oldest">Release year (oldest)</option></select>
+<select id="sort" aria-label="Sort"><option value="date">Newest first</option><option value="rating">My rating</option><option value="imdb">IMDb rating</option><option value="title">Title A to Z</option><option value="newest">Newest release</option><option value="oldest">Oldest release</option></select>
 <input id="collection" type="search" list="collections" placeholder="Search collections" aria-label="Collection" autocomplete="off"><datalist id="collections"></datalist>
 </div>
 <div class="chips" id="chips"></div>
